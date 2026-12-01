@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { scanUrl } from "@/lib/scan";
+import { BrowserUnavailableError } from "@/lib/browser";
 import { validateAndResolveUrl } from "@/lib/validation";
 import { generatePdfFromHtml } from "@/lib/pdf";
 import { renderReportHtml } from "@/components/ReportTemplate";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -87,6 +89,16 @@ export async function GET(req: Request) {
     });
   } catch (err) {
     console.error("[Report Error]", err);
+    if (err instanceof BrowserUnavailableError) {
+      return NextResponse.json(
+        {
+          error:
+            "The scanner's browser could not be started on the server, so the report was not generated. Please try again later.",
+          code: "BROWSER_UNAVAILABLE",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to generate report" },
       { status: 500 }

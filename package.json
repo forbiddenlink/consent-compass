@@ -23,6 +23,7 @@
     "@ai-sdk/openai": "^4.0.58",
     "@react-pdf/renderer": "^4.9.0",
     "@sentry/nextjs": "^10.72.0",
+    "@sparticuz/chromium": "^153.0.0",
     "@t3-oss/env-nextjs": "^0.13.11",
     "@trigger.dev/sdk": "^4.8.1",
     "@types/cookie": "^1.0.0",

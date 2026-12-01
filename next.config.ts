@@ -7,14 +7,19 @@ const withBundleAnalyzer = withBundleAnalyzerInit({ enabled: process.env.ANALYZE
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Chromium for serverless ships brotli binaries that must stay on disk,
+  // not be bundled.
+  serverExternalPackages: ["@sparticuz/chromium"],
   // Playwright resolves browsers.json dynamically, so Next's tracer cannot discover it.
   // Both scanning and report export launch Playwright.
   outputFileTracingIncludes: {
     "/api/report": [
       "./node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
+      "./node_modules/@sparticuz/chromium/bin/**",
     ],
     "/api/scan": [
       "./node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
+      "./node_modules/@sparticuz/chromium/bin/**",
     ],
   },
   async headers() {

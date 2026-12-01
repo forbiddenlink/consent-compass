@@ -14,9 +14,14 @@ import {
   checkDomainLimit,
   getRateLimitHeaders,
 } from "@/lib/rateLimit";
+import { BrowserUnavailableError } from "@/lib/browser";
 import { DbInitError, initDb, saveScan } from "@/lib/db";
 
 export const runtime = "nodejs";
+
+// A scan launches Chromium and navigates with a 30s timeout; the default
+// serverless limit is too tight for that.
+export const maxDuration = 60;
 
 // Maximum concurrent scans (simple semaphore)
 let activeScans = 0;
@@ -209,6 +214,19 @@ export async function POST(req: Request) {
             "Retry-After": String(err.retryAfter),
           },
         },
+      );
+    }
+
+    if (err instanceof BrowserUnavailableError) {
+      console.error("[Scan Browser Error]", err);
+      return NextResponse.json(
+        {
+          status: "error",
+          error:
+            "The scanner's browser could not be started on the server, so no scan was run. This is a problem on our side, not with your site. Please try again later.",
+          code: "BROWSER_UNAVAILABLE",
+        },
+        { status: 503, headers: rateLimitHeaders },
       );
     }
 
