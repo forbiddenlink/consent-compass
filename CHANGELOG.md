@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/forbiddenlink/consent-compass/compare/v1.2.2...v1.2.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **scan:** launch serverless Chromium on Vercel and report browser failures honestly ([#166](https://github.com/forbiddenlink/consent-compass/issues/166)) ([cf1941c](https://github.com/forbiddenlink/consent-compass/commit/cf1941c9a910e1442eb445405b3d7399f8bbccf6))
+
 ## [1.2.2](https://github.com/forbiddenlink/consent-compass/compare/v1.2.1...v1.2.2) (2026-11-24)
 
 
