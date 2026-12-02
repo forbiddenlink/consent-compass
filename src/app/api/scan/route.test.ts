@@ -18,6 +18,7 @@ vi.mock('@/lib/scan', () => ({
 }))
 
 import { scanUrl } from '@/lib/scan'
+import { BrowserUnavailableError } from '@/lib/browser'
 
 const mockScanUrl = vi.mocked(scanUrl)
 
@@ -280,6 +281,21 @@ describe('POST /api/scan', () => {
 
       expect(res.status).toBe(502)
       expect(json.code).toBe('CONNECTION_REFUSED')
+    })
+
+    it('returns 503 with a specific message when the scanner browser cannot start', async () => {
+      mockScanUrl.mockRejectedValue(
+        new BrowserUnavailableError("The scanner browser could not be started on this server (Executable doesn't exist).")
+      )
+
+      const req = createRequest({ url: 'https://browser-down.com' })
+      const res = await POST(req)
+      const json = await res.json()
+
+      expect(res.status).toBe(503)
+      expect(json.code).toBe('BROWSER_UNAVAILABLE')
+      expect(json.error).toContain('browser could not be started')
+      expect(json.error).not.toContain('unexpected error')
     })
 
     it('returns 500 for unknown errors', async () => {
