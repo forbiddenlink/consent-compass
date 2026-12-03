@@ -124,9 +124,12 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     const screenshotTimestamp = generateTimestamp();
 
     // Capture pre-consent screenshot
-    const preConsentBuffer = await page.screenshot({ fullPage: true });
+    // A screenshot failure (e.g. a CDP protocol error on a huge page) must not
+    // fail the whole scan.
+    let preConsentBuffer: Buffer | undefined;
     let preConsentScreenshotPath: string | undefined;
     try {
+      preConsentBuffer = await page.screenshot({ fullPage: true });
       preConsentScreenshotPath = await saveScreenshot(
         preConsentBuffer,
         domain,
@@ -134,7 +137,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
         screenshotTimestamp
       );
     } catch {
-      // Screenshot storage failure shouldn't break the scan
+      // Screenshot capture or storage failure shouldn't break the scan
     }
 
     const html = await page.content();
@@ -778,7 +781,11 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // Legacy artifact: Keep /tmp screenshot for backward compatibility
     const safeHost = new URL(url).hostname.replace(/[^a-z0-9.-]/gi, "_");
     const screenshotPath = `/tmp/consent-compass-${safeHost}-${Date.now()}.png`;
-    await page.screenshot({ path: screenshotPath, fullPage: true });
+    try {
+      await page.screenshot({ path: screenshotPath, fullPage: true });
+    } catch {
+      // Legacy artifact only; not worth failing the scan
+    }
 
     // Create banner-highlighted screenshot if banner was detected
     let bannerHighlightScreenshotPath: string | undefined;

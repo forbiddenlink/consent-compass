@@ -12,6 +12,7 @@ import {
   extractDomain,
   deleteScan,
   DbInitError,
+  resolveDbPath,
   _resetDbInitLogForTests,
 } from "./db";
 import type { ScanResult } from "./types";
@@ -381,5 +382,27 @@ describe("initDb file persistence", () => {
     const logged = String(err.mock.calls[0].join(" "));
     expect(logged).toContain(bad);
     expect(logged).toMatch(/read-only|serverless|Vercel/i);
+  });
+});
+
+describe("resolveDbPath", () => {
+  it("uses :memory: under test or USE_MEMORY_DB", () => {
+    expect(resolveDbPath({ NODE_ENV: "test" }, "/app")).toBe(":memory:");
+    expect(resolveDbPath({ USE_MEMORY_DB: "true" }, "/app")).toBe(":memory:");
+  });
+
+  it("uses cwd/data/scans.db locally", () => {
+    expect(resolveDbPath({ NODE_ENV: "production" }, "/app")).toBe("/app/data/scans.db");
+  });
+
+  it("uses writable /tmp on Vercel and Lambda, where /var/task is read-only", () => {
+    expect(resolveDbPath({ VERCEL: "1" }, "/var/task")).toBe("/tmp/consent-compass/scans.db");
+    expect(resolveDbPath({ AWS_LAMBDA_FUNCTION_NAME: "fn" }, "/var/task")).toBe(
+      "/tmp/consent-compass/scans.db",
+    );
+  });
+
+  it("honours an explicit SCANS_DB_PATH override", () => {
+    expect(resolveDbPath({ VERCEL: "1", SCANS_DB_PATH: "/mnt/x.db" }, "/var/task")).toBe("/mnt/x.db");
   });
 });
