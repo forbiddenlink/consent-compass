@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.4](https://github.com/forbiddenlink/consent-compass/compare/v1.2.3...v1.2.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **scan:** write scan history to /tmp on Vercel and survive screenshot failures ([#168](https://github.com/forbiddenlink/consent-compass/issues/168)) ([953b8ab](https://github.com/forbiddenlink/consent-compass/commit/953b8abcb256294d78565fd7a7d766fc72350873))
+
 ## [1.2.3](https://github.com/forbiddenlink/consent-compass/compare/v1.2.2...v1.2.3) (2026-12-02)
 
 
