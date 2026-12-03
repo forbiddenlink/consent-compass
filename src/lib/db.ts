@@ -21,14 +21,27 @@ export function _resetDbInitLogForTests(): void {
 let db: Database.Database | null = null;
 
 /**
- * Get the database path based on environment.
- * Uses data/scans.db for production, :memory: for testing.
+ * Resolve the database path for an environment.
+ * - tests: :memory:
+ * - Vercel / Lambda: /tmp (the only writable location; /var/task is read-only).
+ *   Contents are ephemeral per instance, so history is best-effort there.
+ * - otherwise: <cwd>/data/scans.db
+ * SCANS_DB_PATH overrides everything except the in-memory test modes.
  */
-function getDbPath(): string {
-  if (process.env.NODE_ENV === "test" || process.env.USE_MEMORY_DB === "true") {
+export function resolveDbPath(
+  env: Record<string, string | undefined> = process.env,
+  cwd: string = process.cwd(),
+): string {
+  if (env.NODE_ENV === "test" || env.USE_MEMORY_DB === "true") {
     return ":memory:";
   }
-  return join(process.cwd(), "data", "scans.db");
+  if (env.SCANS_DB_PATH) {
+    return env.SCANS_DB_PATH;
+  }
+  if (env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME) {
+    return join("/tmp", "consent-compass", "scans.db");
+  }
+  return join(cwd, "data", "scans.db");
 }
 
 /**
@@ -37,7 +50,7 @@ function getDbPath(): string {
  * Returns the database instance.
  */
 export function initDb(dbPath?: string): Database.Database {
-  const path = dbPath ?? getDbPath();
+  const path = dbPath ?? resolveDbPath();
 
   // If we already have a connection to the same path, return it
   if (db && !dbPath) {
