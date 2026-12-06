@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.5](https://github.com/forbiddenlink/consent-compass/compare/v1.2.4...v1.2.5) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn floor for GHSA-ghv9-86vm-4v8m ([#170](https://github.com/forbiddenlink/consent-compass/issues/170)) ([175f15e](https://github.com/forbiddenlink/consent-compass/commit/175f15e996cbb83a82924d01ba3f192fd6a98431))
+
 ## [1.2.4](https://github.com/forbiddenlink/consent-compass/compare/v1.2.3...v1.2.4) (2026-12-03)
 
 
