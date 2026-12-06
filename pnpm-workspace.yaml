@@ -3,6 +3,7 @@
 # installs in CI or Vercel.
 minimumReleaseAge: 10080
 overrides:
+  "cross-spawn": ">=7.1.0 <8.0.0"
   "@opentelemetry/core": ">=2.8.0 <3"
   "@opentelemetry/core@2": ">=2.8.0 <3"
   "@trigger.dev/core": ">=4.8.1 <5"
