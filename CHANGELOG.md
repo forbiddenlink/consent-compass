@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.7](https://github.com/forbiddenlink/consent-compass/compare/v1.2.6...v1.2.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** raise minimatch override floor to the patched release ([#181](https://github.com/forbiddenlink/consent-compass/issues/181)) ([33b6717](https://github.com/forbiddenlink/consent-compass/commit/33b6717b4eff14cf032598df075070e95ae9be5a))
+* **release:** request workflows permission on the release app token ([#174](https://github.com/forbiddenlink/consent-compass/issues/174)) ([e179352](https://github.com/forbiddenlink/consent-compass/commit/e1793528365bacba24073824b34541b6333eebec))
+
 ## [1.2.6](https://github.com/forbiddenlink/consent-compass/compare/v1.2.5...v1.2.6) (2026-12-06)
 
 
