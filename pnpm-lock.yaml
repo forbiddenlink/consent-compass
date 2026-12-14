@@ -49,10 +49,10 @@ importers:
     dependencies:
       '@ai-sdk/google':
         specifier: ^4.0.63
-        version: 4.0.129(zod@4.6.7)
+        version: 4.0.133(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: ^4.0.58
-        version: 4.0.126(zod@4.6.7)
+        version: 4.0.130(zod@4.6.7)
       '@react-pdf/renderer':
         specifier: ^4.9.0
         version: 4.9.2(react@19.3.1)
@@ -115,7 +115,7 @@ importers:
         version: 13.2.0
       playwright:
         specifier: ^1.62.1
-        version: 1.65.1
+        version: 1.65.2
       posthog-js:
         specifier: ^1
         version: 1.456.2(@types/react@19.3.3)(react@19.3.1)
@@ -216,14 +216,14 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google@4.0.129':
-    resolution: {integrity: sha512-WtbWW4Gpe6yAVXycdpA6kLNJvNodacbJCr7kpJC40OmWoIQRF62N69gyRWoo0mVjtULnfZPcasf+N+84+7URXg==}
+  '@ai-sdk/google@4.0.133':
+    resolution: {integrity: sha512-CaDwHTJzwNpqmAmw3ioUUonFKXwA9BYGoJTNywSkPQv0X2AaTlnGY+Mxob6XgqtVgYEdM6Mh6Mb4U9e66YW3pg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/openai@4.0.126':
-    resolution: {integrity: sha512-meqsWzIAUJopCIqJUVU6RuSUnXya8TLT6xrpAaFt0NjltLSWL9CEWsyooxcFxw/eJ7Maxnc56e6miz6Q4/+QXg==}
+  '@ai-sdk/openai@4.0.130':
+    resolution: {integrity: sha512-F4eB6wRZ0df4lJhlvZGXZRWeSRI/2bSyQj7KiklBEzeXD4uYz7Q+HbveYf2nWuwhlmxX8eX5rXfCldvBqNMH9w==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -234,8 +234,18 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/provider-utils@5.0.88':
+    resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/provider@4.0.39':
     resolution: {integrity: sha512-jRvAhvW23+TeMGVCME2WGejP/TjzyDg7TplUep3t8HcEYnC2/8zqhCy9RRrjjVs1ljcygABZ8pQ21MbCRdF01w==}
+    engines: {node: '>=22'}
+
+  '@ai-sdk/provider@4.0.40':
+    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
     engines: {node: '>=22'}
 
   '@alloc/quick-lru@5.3.0':
@@ -249,6 +259,10 @@ packages:
   '@asamuzakjp/dom-selector@10.0.4':
     resolution: {integrity: sha512-A6f1nKy99I6tyoK82U6kBHvQQZmdHmTmPzJYPY/0eaOW0r8/qPmEOwjGHs+hL/vCgOwQTupu4LT1XtXNUuDruA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+
+  '@babel/code-frame@7.29.17':
+    resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
+    engines: {node: '>=6.9.0'}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -310,6 +324,10 @@ packages:
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/helper-validator-identifier@7.29.17':
+    resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-validator-identifier@7.29.7':
     resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
     engines: {node: '>=6.9.0'}
@@ -343,6 +361,10 @@ packages:
 
   '@babel/runtime@7.29.16':
     resolution: {integrity: sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/runtime@7.29.17':
+    resolution: {integrity: sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==}
     engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.7':
@@ -2659,8 +2681,8 @@ packages:
     resolution: {integrity: sha512-PPnnSJq3azKOIewXR/uppBV/6h98dprBJ/WaQ9Qgj10xX1lJLNfg+XShpbsrSqcDSy2yYYyhfXM1wWhftqgyzw==}
     engines: {node: '>=10.13.0'}
 
-  enhanced-resolve@5.27.1:
-    resolution: {integrity: sha512-QnT3ioXm47iCbUZ4yz+I04XStINU9hslvd0XuifFqp9VjkEP3tOAhmhfbRCn4W5uFlpP76XqzFh4eQ8wRGRWMQ==}
+  enhanced-resolve@5.27.2:
+    resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
     engines: {node: '>=10.13.0'}
 
   entities@4.5.0:
@@ -3831,13 +3853,13 @@ packages:
     resolution: {integrity: sha512-bk1ZMTwG/Vymx+zPoa28MhNzucFvXJWp3csrSuxuHPSMeUettaCoQ5Jvg07mtC4JGNpcfTwz41oVCnNgBK9+vA==}
     hasBin: true
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -4046,8 +4068,8 @@ packages:
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
-  schema-utils@4.8.5:
-    resolution: {integrity: sha512-K1RRP7aTUAY2lGXNzPwjMK6AMMzbETdpF3pTPMEnH/RrpmPx6K1X47/gSebrV+1I9pRcgpwZwqpYBlyZAsliiw==}
+  schema-utils@4.8.6:
+    resolution: {integrity: sha512-p1AakpIb7UaoNejuUDx3I4Szh1rRrTurfbHpdyeUvOLWeZ+2D93xepCWWb1bhA9l/Ca0msnHIxtRAVXknESeHA==}
     engines: {node: '>= 10.13.0'}
     hasBin: true
     peerDependencies:
@@ -4284,8 +4306,8 @@ packages:
     resolution: {integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A==}
     engines: {node: '>=6'}
 
-  tapable@2.3.4:
-    resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
   tar-fs@3.1.4:
@@ -4769,16 +4791,16 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/google@4.0.129(zod@4.6.7)':
+  '@ai-sdk/google@4.0.133(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.126(zod@4.6.7)':
+  '@ai-sdk/openai@4.0.130(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.86(zod@4.6.7)':
@@ -4789,7 +4811,19 @@ snapshots:
       eventsource-parser: 3.1.1
       zod: 4.6.7
 
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
   '@ai-sdk/provider@4.0.39':
+    dependencies:
+      json-schema: 0.4.0
+
+  '@ai-sdk/provider@4.0.40':
     dependencies:
       json-schema: 0.4.0
 
@@ -4809,6 +4843,12 @@ snapshots:
       css-tree: 3.2.1
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
+
+  '@babel/code-frame@7.29.17':
+    dependencies:
+      '@babel/helper-validator-identifier': 7.29.17
+      js-tokens: 4.0.0
+      picocolors: 1.1.1
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -4921,6 +4961,8 @@ snapshots:
 
   '@babel/helper-string-parser@7.29.7': {}
 
+  '@babel/helper-validator-identifier@7.29.17': {}
+
   '@babel/helper-validator-identifier@7.29.7': {}
 
   '@babel/helper-validator-option@7.29.7': {}
@@ -4948,6 +4990,8 @@ snapshots:
       '@babel/types': 7.29.8
 
   '@babel/runtime@7.29.16': {}
+
+  '@babel/runtime@7.29.17': {}
 
   '@babel/runtime@7.29.7': {}
 
@@ -6130,8 +6174,8 @@ snapshots:
 
   '@testing-library/dom@10.4.1':
     dependencies:
-      '@babel/code-frame': 7.29.7
-      '@babel/runtime': 7.29.16
+      '@babel/code-frame': 7.29.17
+      '@babel/runtime': 7.29.17
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       dom-accessibility-api: 0.5.16
@@ -7115,10 +7159,10 @@ snapshots:
       graceful-fs: 4.2.11
       tapable: 2.3.3
 
-  enhanced-resolve@5.27.1:
+  enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
-      tapable: 2.3.4
+      tapable: 2.3.6
 
   entities@4.5.0: {}
 
@@ -8422,11 +8466,11 @@ snapshots:
       sonic-boom: 4.2.1
       thread-stream: 4.2.1
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.65.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   png-js@3.0.0:
     dependencies:
@@ -8679,7 +8723,7 @@ snapshots:
 
   scheduler@0.28.0: {}
 
-  schema-utils@4.8.5(webpack@5.105.4):
+  schema-utils@4.8.6(webpack@5.105.4):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
@@ -8967,7 +9011,7 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  tapable@2.3.4: {}
+  tapable@2.3.6: {}
 
   tar-fs@3.1.4(bare-buffer@3.7.3):
     dependencies:
@@ -9007,7 +9051,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      schema-utils: 4.8.5(webpack@5.105.4)
+      schema-utils: 4.8.6(webpack@5.105.4)
       terser: 5.51.4
       webpack: 5.105.4
 
@@ -9297,7 +9341,7 @@ snapshots:
       acorn-import-phases: 1.0.4(acorn@8.19.0)
       browserslist: 4.29.6
       chrome-trace-event: 1.0.4
-      enhanced-resolve: 5.27.1
+      enhanced-resolve: 5.27.2
       es-module-lexer: 2.3.2
       eslint-scope: 5.1.1
       events: 3.3.0
@@ -9307,8 +9351,8 @@ snapshots:
       loader-runner: 4.3.2
       mime-types: 2.1.35
       neo-async: 2.6.2
-      schema-utils: 4.8.5(webpack@5.105.4)
-      tapable: 2.3.4
+      schema-utils: 4.8.6(webpack@5.105.4)
+      tapable: 2.3.6
       terser-webpack-plugin: 5.6.1(webpack@5.105.4)
       watchpack: 2.6.4
       webpack-sources: 3.7.1
