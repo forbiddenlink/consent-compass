@@ -1,0 +1,11 @@
+# Consent Compass
+
+> An evidence-first scanner for consent and cookie banners: enter a URL and get a report with screenshots, detected signals, findings and a compliance score.
+
+It drives a headless browser to load the page, detect the consent banner and its accept and reject actions, count the clicks needed to reject, and score friction and dark-pattern language. Results can be exported as PDF, JSON or a CSV cookie inventory.
+
+## App
+- [Consent Compass](https://consent-compass.vercel.app/): run a scan and view the report
+
+## Optional
+- [Source on GitHub](https://github.com/forbiddenlink/consent-compass): code and README
