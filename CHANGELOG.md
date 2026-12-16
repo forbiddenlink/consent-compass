@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/forbiddenlink/consent-compass/compare/v1.2.7...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* **seo:** add llms.txt for AI search ([#185](https://github.com/forbiddenlink/consent-compass/issues/185)) ([11d0a48](https://github.com/forbiddenlink/consent-compass/commit/11d0a48797e3e4f51d26f41bbd0081c3136320fe))
+
+
+### Bug Fixes
+
+* **deps:** patch vite and semver advisories ([#187](https://github.com/forbiddenlink/consent-compass/issues/187)) ([fe7d1a6](https://github.com/forbiddenlink/consent-compass/commit/fe7d1a6d919d46499e1d8b9a9b8e2c1ad12de432))
+
 ## [1.2.7](https://github.com/forbiddenlink/consent-compass/compare/v1.2.6...v1.2.7) (2026-12-07)
 
 
