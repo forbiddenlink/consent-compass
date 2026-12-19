@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/forbiddenlink/consent-compass/compare/v1.3.0...v1.3.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** drop unused cheerio to clear css-what alerts ([#188](https://github.com/forbiddenlink/consent-compass/issues/188)) ([6332946](https://github.com/forbiddenlink/consent-compass/commit/633294679b3088d4291935c9cdbdf2d05c17be55))
+
 ## [1.3.0](https://github.com/forbiddenlink/consent-compass/compare/v1.2.7...v1.3.0) (2026-12-16)
 
 
