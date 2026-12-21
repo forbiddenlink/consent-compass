@@ -56,9 +56,11 @@ const UA =
 export async function scanUrl(url: string): Promise<ScanResult> {
   const started = Date.now();
   // Step timings go to the function log, so a scan that hits the time limit
-  // still shows which step it was in.
+  // still shows which step it was in. Log the host only: a submitted URL can
+  // carry credentials or tokens in its userinfo or query string.
+  const scanHost = URL.canParse(url) ? new URL(url).hostname : "invalid-url";
   const mark = (step: string): void => {
-    console.info(JSON.stringify({ scan: url, step, ms: Date.now() - started }));
+    console.info(JSON.stringify({ scan: scanHost, step, ms: Date.now() - started }));
   };
 
   const browser = await launchBrowser();
