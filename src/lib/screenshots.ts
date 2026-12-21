@@ -10,6 +10,7 @@
 import fs from "fs/promises";
 import path from "path";
 import sharp from "sharp";
+import type { Page } from "playwright";
 
 export type ScreenshotType = "pre-consent" | "post-consent" | "banner";
 
@@ -271,4 +272,9 @@ export async function screenshotsExist(domain: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Capture a page screenshot for scan evidence. */
+export async function captureEvidence(page: Page, filePath?: string): Promise<Buffer> {
+  return page.screenshot({ path: filePath, fullPage: true });
 }
