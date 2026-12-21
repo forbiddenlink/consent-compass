@@ -55,6 +55,13 @@ const UA =
 
 export async function scanUrl(url: string): Promise<ScanResult> {
   const started = Date.now();
+  // Step timings go to the function log, so a scan that hits the time limit
+  // still shows which step it was in. Log the host only: a submitted URL can
+  // carry credentials or tokens in its userinfo or query string.
+  const scanHost = URL.canParse(url) ? new URL(url).hostname : "invalid-url";
+  const mark = (step: string): void => {
+    console.info(JSON.stringify({ scan: scanHost, step, ms: Date.now() - started }));
+  };
 
   const browser = await launchBrowser();
   const context = await browser.newContext({
@@ -116,6 +123,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForTimeout(1250);
+    mark("loaded");
 
     // =========================================================================
     // SCREENSHOT STORAGE: Capture domain and timestamp for consistent naming
@@ -141,7 +149,9 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     }
 
     // Locate the banner and read buttons ONLY from inside it.
+    mark("screenshot");
     const { location: banner, hiddenCmp } = await locateBanner(page);
+    mark("banner");
 
     const matchedSelectors: string[] = banner ? [banner.selector] : [];
     let bannerBounds: BannerBounds | undefined;
@@ -214,6 +224,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     if (banner) {
       try {
         accessibilityResult = await auditAccessibility(page, banner.root);
+        mark("accessibility");
         findings.push(...generateAccessibilityFindings(accessibilityResult));
       } catch (err) {
         findings.push({
@@ -255,6 +266,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       // No direct reject - measure actual rejection flow through preference layers
       try {
         const flowResult = await measureRejectionFlow(page, firstManageButtonLocator);
+        mark("rejection-flow");
         rejectClicks = flowResult.totalClicks;
         rejectPath = flowResult.path;
 
@@ -276,6 +288,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
         // (rejection flow may have modified page state)
         await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
         await page.waitForTimeout(1250);
+        mark("reloaded");
       } catch (err) {
         // Fallback to estimate if rejection flow fails
         rejectClicks = 2;
@@ -632,6 +645,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // GLOBAL PRIVACY CONTROL (GPC) DETECTION
     // =========================================================================
     const trackerCount = preConsentRequests.filter((r) => r.isTracker).length;
+    mark("consent-flow");
     const gpcResult = await analyzeGpc(page, {
       preConsentTrackerCount: trackerCount,
       googleConsentMode: googleConsentMode.detected
@@ -699,6 +713,8 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     const complianceFindings = generateComplianceFindings(complianceResult);
     findings.push(...complianceFindings);
 
+    mark("analysis");
+
     // =========================================================================
     // SCREENSHOT ARTIFACTS: Create banner-highlighted screenshot and store paths
     // =========================================================================
@@ -742,6 +758,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       gdprCompliance: getGdprComplianceStatus(complianceResult),
     };
 
+    mark("done");
     return {
       status: "ok",
       url,
