@@ -75,6 +75,12 @@ export async function scanUrl(url: string): Promise<ScanResult> {
   // SSRF guard: re-validate every request (navigation, redirect hops,
   // subresources) so a public URL cannot bounce the browser to a private host.
   const hostVerdicts = new Map<string, Promise<boolean>>();
+  // When the scan ends, handlers still waiting on a DNS lookup deny at once,
+  // so closing does not wait on them and the guard stays in place.
+  let signalClosing: () => void = () => undefined;
+  const closingSignal = new Promise<boolean>((resolve) => {
+    signalClosing = () => resolve(false);
+  });
   await context.route("**/*", async (route) => {
     const reqUrl = route.request().url();
     let key = reqUrl;
@@ -88,7 +94,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       verdict = isRequestAllowed(reqUrl);
       hostVerdicts.set(key, verdict);
     }
-    if (await verdict) {
+    if (await Promise.race([verdict, closingSignal])) {
       await route.continue();
     } else {
       await route.abort("blockedbyclient");
@@ -869,10 +875,10 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       },
     };
   } finally {
-    // Closing waits for in-flight route handlers by default, and each one may
-    // be waiting on a DNS lookup for the SSRF guard. On Vercel that held a
-    // finished Cookiebot scan for about 106s, so drop pending handlers first.
-    await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined);
+    // Closing waits for in-flight route handlers, and each one may be waiting
+    // on a DNS lookup for the SSRF guard. On Vercel that held a finished
+    // Cookiebot scan for about 106s. Make pending handlers deny now instead.
+    signalClosing();
     await page.close().catch(() => undefined);
     await context.close().catch(() => undefined);
     await browser.close().catch(() => undefined);
