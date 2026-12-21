@@ -56,6 +56,14 @@ const UA =
 /** Longest wait for each step of closing the scan's browser. */
 const CLOSE_STEP_TIMEOUT_MS = 5000;
 
+// Close steps that overran and are still running. A browser here may still
+// hold memory, so the scan route counts these against its concurrency limit.
+let pendingCloses = 0;
+
+export function pendingCloseCount(): number {
+  return pendingCloses;
+}
+
 async function closeWithin(
   closing: Promise<void>,
   mark: (step: string) => void,
@@ -70,6 +78,12 @@ async function closeWithin(
     timedOut,
   ]);
   clearTimeout(timer);
+  if (outcome === "timeout") {
+    pendingCloses++;
+    void closing.finally(() => {
+      pendingCloses--;
+    }).catch(() => undefined);
+  }
   mark(outcome === "ok" ? step : `${step}-${outcome}`);
 }
 
