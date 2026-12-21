@@ -869,8 +869,13 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       },
     };
   } finally {
+    // Closing waits for in-flight route handlers by default, and each one may
+    // be waiting on a DNS lookup for the SSRF guard. On Vercel that held a
+    // finished Cookiebot scan for about 106s, so drop pending handlers first.
+    await context.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined);
     await page.close().catch(() => undefined);
     await context.close().catch(() => undefined);
     await browser.close().catch(() => undefined);
+    mark("closed");
   }
 }
