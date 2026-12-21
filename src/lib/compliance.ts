@@ -25,7 +25,40 @@ export type ComplianceCheck = {
   required: boolean; // true = must pass, false = recommended
   weight: number; // Weight for scoring (higher = more important)
   details?: string;
+  /** The scan could not gather the evidence this check needs; excluded from scoring. */
+  inconclusive?: boolean;
 };
+
+/** Checks that can only be judged when the banner's buttons were read. */
+const BUTTON_DEPENDENT_CHECKS = new Set([
+  "gdpr.reject_option",
+  "gdpr.equal_prominence",
+  "gdpr.granular_choices",
+  "gdpr.easy_withdrawal",
+  "ccpa.optout_available",
+  "eprivacy.active_consent",
+]);
+
+/**
+ * When no banner buttons were read (no banner shown, or one we could not
+ * parse), a missing button is not evidence of a violation. Mark those failed
+ * checks inconclusive instead of failed.
+ */
+function markInconclusive(checks: ComplianceCheck[], scanResult: ScanResult): ComplianceCheck[] {
+  const { acceptButtons, rejectButtons, managePrefsButtons } = scanResult.banner;
+  const buttonsUnknown =
+    acceptButtons.length + rejectButtons.length + managePrefsButtons.length === 0;
+  if (!buttonsUnknown) return checks;
+  return checks.map((check) =>
+    !check.passed && BUTTON_DEPENDENT_CHECKS.has(check.id)
+      ? {
+          ...check,
+          inconclusive: true,
+          details: `Inconclusive: the scan could not read the consent banner's buttons, so this was not judged. ${check.details ?? ""}`.trim(),
+        }
+      : check,
+  );
+}
 
 export type RegulationScore = {
   regulation: Regulation;
@@ -374,7 +407,8 @@ function checkEprivacyCompliance(scanResult: ScanResult): ComplianceCheck[] {
  * Calculate compliance score from checks.
  * Score = (sum of passed check weights) / (sum of all check weights) * 100
  */
-function calculateScore(checks: ComplianceCheck[]): number {
+function calculateScore(allChecks: ComplianceCheck[]): number {
+  const checks = allChecks.filter((check) => !check.inconclusive);
   const totalWeight = checks.reduce((sum, check) => sum + check.weight, 0);
   const passedWeight = checks
     .filter((check) => check.passed)
@@ -394,12 +428,14 @@ function determineStatus(
   score: number,
   checks: ComplianceCheck[]
 ): "pass" | "warn" | "fail" {
-  const requiredFailed = checks.some((check) => check.required && !check.passed);
+  const requiredFailed = checks.some(
+    (check) => check.required && !check.passed && !check.inconclusive,
+  );
 
   if (requiredFailed || score < 50) {
     return "fail";
   }
-  if (score < 80) {
+  if (score < 80 || checks.some((check) => check.inconclusive)) {
     return "warn";
   }
   return "pass";
@@ -414,9 +450,9 @@ function determineStatus(
  */
 export function analyzeCompliance(scanResult: ScanResult): ComplianceResult {
   // Run checks for each regulation
-  const gdprChecks = checkGdprCompliance(scanResult);
-  const ccpaChecks = checkCcpaCompliance(scanResult);
-  const eprivacyChecks = checkEprivacyCompliance(scanResult);
+  const gdprChecks = markInconclusive(checkGdprCompliance(scanResult), scanResult);
+  const ccpaChecks = markInconclusive(checkCcpaCompliance(scanResult), scanResult);
+  const eprivacyChecks = markInconclusive(checkEprivacyCompliance(scanResult), scanResult);
 
   // Calculate scores
   const gdprScore = calculateScore(gdprChecks);
@@ -490,12 +526,27 @@ export function generateComplianceFindings(result: ComplianceResult): ConsentFin
       category: "compliance",
       detail: `${name} compliance score based on ${regResult.checks.length} checks. ${
         regResult.checks.filter((c) => c.passed).length
-      } passed, ${regResult.checks.filter((c) => !c.passed).length} failed.`,
+      } passed, ${regResult.checks.filter((c) => !c.passed && !c.inconclusive).length} failed, ${
+        regResult.checks.filter((c) => c.inconclusive).length
+      } inconclusive.`,
     });
+
+    const inconclusive = regResult.checks.filter((c) => c.inconclusive);
+    if (inconclusive.length > 0) {
+      findings.push({
+        id: `compliance.${key}.inconclusive`,
+        title: `${name}: ${inconclusive.length} check(s) inconclusive`,
+        severity: "info",
+        category: "compliance",
+        detail: `Not judged because the consent banner's buttons could not be read: ${inconclusive
+          .map((c) => c.name)
+          .join(", ")}.`,
+      });
+    }
 
     // Add findings for failed required checks
     for (const check of regResult.checks) {
-      if (!check.passed && check.required) {
+      if (!check.passed && check.required && !check.inconclusive) {
         findings.push({
           id: `compliance.${check.id}`,
           title: `${name}: ${check.name} - FAILED`,
@@ -508,7 +559,7 @@ export function generateComplianceFindings(result: ComplianceResult): ConsentFin
 
     // Add warnings for failed recommended checks
     for (const check of regResult.checks) {
-      if (!check.passed && !check.required) {
+      if (!check.passed && !check.required && !check.inconclusive) {
         findings.push({
           id: `compliance.${check.id}`,
           title: `${name}: ${check.name} - Recommended`,
