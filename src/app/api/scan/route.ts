@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { scanUrl } from "@/lib/scan";
-import { acquireScanSlot, isScanCapacityFull } from "@/lib/scan-slots";
+import { tryAcquireScanSlot } from "@/lib/scan-slots";
 import { scanUrl as triggerScanUrl } from "@/trigger/compliance-scan";
 import {
   ScanRequestSchema,
@@ -15,6 +15,7 @@ import {
   checkDomainLimit,
   getRateLimitHeaders,
 } from "@/lib/rateLimit";
+import { getClientId, serverBusyResponse } from "@/lib/request-guards";
 import { BrowserUnavailableError } from "@/lib/browser";
 import { DbInitError, initDb, saveScan } from "@/lib/db";
 
@@ -23,20 +24,6 @@ export const runtime = "nodejs";
 // A scan launches Chromium and navigates with a 30s timeout; the default
 // serverless limit is too tight for that.
 export const maxDuration = 300;
-
-function getClientId(req: Request): string {
-  // Try to get real IP from various headers
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0].trim();
-  }
-  const realIp = req.headers.get("x-real-ip");
-  if (realIp) {
-    return realIp;
-  }
-  // Fallback to a hash of user-agent + some request properties
-  return "anonymous";
-}
 
 export async function POST(req: Request) {
   // Route timings go to the function log; a production scan spent about 128s
@@ -72,25 +59,6 @@ export async function POST(req: Request) {
     );
   }
 
-  // Check concurrent scan limit
-  if (isScanCapacityFull()) {
-    return NextResponse.json(
-      {
-        status: "error",
-        error: "Server is busy. Please try again in a moment.",
-        code: "SERVER_BUSY",
-        retryAfter: 10,
-      },
-      {
-        status: 503,
-        headers: {
-          ...rateLimitHeaders,
-          "Retry-After": "10",
-        },
-      },
-    );
-  }
-
   try {
     // Parse and validate request body
     const body = ScanRequestSchema.parse(await req.json());
@@ -109,30 +77,35 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check domain-specific rate limit
-    const domain = new URL(urlResult.url).hostname;
-    const domainLimit = checkDomainLimit(domain);
-    if (!domainLimit.allowed) {
-      return NextResponse.json(
-        {
-          status: "error",
-          error: `This domain was recently scanned. Please wait ${domainLimit.retryAfter} seconds.`,
-          code: "DOMAIN_COOLDOWN",
-          retryAfter: domainLimit.retryAfter,
-        },
-        {
-          status: 429,
-          headers: {
-            ...rateLimitHeaders,
-            "Retry-After": String(domainLimit.retryAfter),
-          },
-        },
-      );
+    // Take a scan slot before the domain cooldown, so a busy response does
+    // not use up the cooldown. Check and reserve are one synchronous step.
+    const releaseSlot = tryAcquireScanSlot();
+    if (!releaseSlot) {
+      return serverBusyResponse(rateLimitHeaders);
     }
-
-    // Execute scan
-    const releaseSlot = acquireScanSlot();
     try {
+      // Check domain-specific rate limit
+      const domain = new URL(urlResult.url).hostname;
+      const domainLimit = checkDomainLimit(domain);
+      if (!domainLimit.allowed) {
+        return NextResponse.json(
+          {
+            status: "error",
+            error: `This domain was recently scanned. Please wait ${domainLimit.retryAfter} seconds.`,
+            code: "DOMAIN_COOLDOWN",
+            retryAfter: domainLimit.retryAfter,
+          },
+          {
+            status: 429,
+            headers: {
+              ...rateLimitHeaders,
+              "Retry-After": String(domainLimit.retryAfter),
+            },
+          },
+        );
+      }
+
+      // Execute scan
       mark("scan-start");
       const result = await scanUrl(urlResult.url);
       mark("scan-end");

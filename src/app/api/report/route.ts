@@ -3,12 +3,30 @@ import { scanUrl } from "@/lib/scan";
 import { BrowserUnavailableError } from "@/lib/browser";
 import { validateAndResolveUrl } from "@/lib/validation";
 import { generatePdfFromHtml } from "@/lib/pdf";
+import { checkDomainLimit, checkRateLimit, getRateLimitHeaders } from "@/lib/rateLimit";
+import { tryAcquireScanSlot } from "@/lib/scan-slots";
+import { getClientId, serverBusyResponse } from "@/lib/request-guards";
 import { renderReportHtml } from "@/components/ReportTemplate";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
+  // A report runs a full scan and may launch a second browser for the PDF,
+  // so it takes the same rate limit, scan slot and domain cooldown as /api/scan.
+  const clientId = getClientId(req);
+  const rateLimit = checkRateLimit(clientId);
+  const rateLimitHeaders = getRateLimitHeaders(clientId);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait before trying again.", code: "RATE_LIMITED" },
+      {
+        status: 429,
+        headers: { ...rateLimitHeaders, "Retry-After": String(rateLimit.retryAfter) },
+      }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const url = searchParams.get("url");
   const format = searchParams.get("format") || "pdf";
@@ -40,7 +58,28 @@ export async function GET(req: Request) {
   const hostname = new URL(normalizedUrl).hostname.replace(/[^a-z0-9.-]/gi, "_");
   const timestamp = Date.now();
 
+  // Take the slot before the domain cooldown, so a busy response does not
+  // use up the cooldown.
+  const releaseSlot = tryAcquireScanSlot();
+  if (!releaseSlot) {
+    return serverBusyResponse(rateLimitHeaders);
+  }
+
   try {
+    const domainLimit = checkDomainLimit(new URL(normalizedUrl).hostname);
+    if (!domainLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `This domain was recently scanned. Please wait ${domainLimit.retryAfter} seconds.`,
+          code: "DOMAIN_COOLDOWN",
+        },
+        {
+          status: 429,
+          headers: { ...rateLimitHeaders, "Retry-After": String(domainLimit.retryAfter) },
+        }
+      );
+    }
+
     // Run scan
     const result = await scanUrl(normalizedUrl);
 
@@ -103,6 +142,8 @@ export async function GET(req: Request) {
       { error: "Failed to generate report" },
       { status: 500 }
     );
+  } finally {
+    releaseSlot();
   }
 }
 

@@ -11,14 +11,21 @@ let activeScans = 0;
 // hold memory, so it counts against the limit until the close settles.
 let pendingCloses = 0;
 
-export function isScanCapacityFull(): boolean {
-  return activeScans + pendingCloses >= MAX_CONCURRENT_SCANS;
-}
-
-/** Takes a slot. Call the returned function exactly once to free it. */
-export function acquireScanSlot(): () => void {
+/**
+ * Takes a slot if one is free, checking and reserving in one synchronous step
+ * so two concurrent requests cannot both pass a separate check. Returns a
+ * function that frees the slot (safe to call more than once), or null when
+ * the server is at capacity.
+ */
+export function tryAcquireScanSlot(): (() => void) | null {
+  if (activeScans + pendingCloses >= MAX_CONCURRENT_SCANS) {
+    return null;
+  }
   activeScans++;
+  let released = false;
   return () => {
+    if (released) return;
+    released = true;
     activeScans--;
   };
 }
