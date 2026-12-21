@@ -11,7 +11,7 @@ export function ResultsSidebar({ result }: ResultsSidebarProps) {
       <div className="font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-soft">Artifacts</div>
       <div className="mt-3">
         <SignalSection label="Screenshot">
-          {result.artifacts.screenshotPath || <EmptyData />}
+          {result.artifacts.preConsentScreenshot || result.artifacts.screenshotPath || <EmptyData />}
         </SignalSection>
       </div>
 

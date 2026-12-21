@@ -277,9 +277,11 @@ export async function screenshotsExist(domain: string): Promise<boolean> {
 /**
  * Tallest screenshot kept as scan evidence, in CSS pixels. The banner sits in
  * the first viewport; capturing a 12,800px page took about 23s on Vercel and
- * pushed the scan past its time limit.
+ * pushed the scan past its time limit. On the Lambda Chromium, repeat 4000px
+ * captures hit EVIDENCE_TIMEOUT_MS, and Chromium kept rendering them, so
+ * closing the browser hung; 2000px captures took about 2s.
  */
-export const MAX_EVIDENCE_HEIGHT = 4000;
+export const MAX_EVIDENCE_HEIGHT = 2000;
 
 /**
  * Longest wait for one evidence screenshot. On Vercel, captures of some pages
