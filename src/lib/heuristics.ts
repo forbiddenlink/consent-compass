@@ -19,23 +19,44 @@ export const BANNER_HINTS = [
   "your choices",
 ];
 
-export const ACCEPT_HINTS = ["accept", "allow all", "agree", "ok", "got it"];
+export const ACCEPT_HINTS = [
+  "accept",
+  "allow all",
+  "allow",
+  "agree",
+  "ok",
+  "got it",
+  "i consent",
+  "yes",
+  "i'm happy",
+  "i’m happy",
+];
 export const REJECT_HINTS = [
   "reject",
   "decline",
   "deny",
   "disallow",
+  "disagree",
+  "refuse",
   "no thanks",
   "only necessary",
   "necessary only",
+  "only essential",
+  "essential only",
+  "continue without accepting",
+  "do not accept",
+  "don't accept",
+  "don’t accept",
 ];
 export const MANAGE_HINTS = [
   "preferences",
   "manage",
   "settings",
   "customize",
+  "customise",
   "choices",
   "more options",
+  "more information",
 ];
 
 export const SAVE_HINTS = [
@@ -45,7 +66,20 @@ export const SAVE_HINTS = [
   "confirm",
   "confirm choices",
   "save my choices",
+  "allow selection",
+  "accept selected",
+  "accept selection",
 ];
+
+/**
+ * Real consent buttons have short labels. Anything longer is almost always a
+ * headline or article link that happens to contain a hint word.
+ */
+export const MAX_BUTTON_TEXT_LENGTH = 60;
+
+/** "Necessary cookies only", "Use essential cookies only", "Only required". */
+const MINIMAL_CONSENT_PATTERN =
+  /\b(necessary|essential|required)\b.*\bonly\b|\bonly\b.*\b(necessary|essential|required)\b/;
 
 export const ADVANCED_HINTS = [
   "advanced",
@@ -144,18 +178,18 @@ export function detectBannerByText(html: string): boolean {
   return BANNER_HINTS.some((hint) => lower.includes(hint));
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Check if text matches a hint with word boundary awareness.
- * Short hints (<=3 chars) require exact match or word boundaries.
+ * Check if text contains a hint as whole words. Whole-word matching keeps
+ * "ok" out of "cookie", "agree" out of "disagree", and "accept" out of a
+ * headline like "Martínez accepts job".
  */
 function matchesHint(text: string, hint: string): boolean {
   if (text === hint) return true;
-  if (hint.length <= 3) {
-    // Short hints like "ok" need word boundary matching to avoid "cookie" false positives
-    const wordBoundaryRegex = new RegExp(`\\b${hint}\\b`, "i");
-    return wordBoundaryRegex.test(text);
-  }
-  return text.includes(hint);
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(hint)}($|[^\\p{L}\\p{N}])`, "iu").test(text);
 }
 
 export type ButtonClassification = "accept" | "reject" | "manage" | "save" | "advanced" | null;
@@ -165,11 +199,17 @@ export type ButtonClassification = "accept" | "reject" | "manage" | "save" | "ad
  * Order matters: reject is checked before accept to handle "only necessary" correctly.
  */
 export function classifyButtonText(text: string): ButtonClassification {
-  const lower = text.toLowerCase().trim();
-  if (!lower) return null;
+  const lower = text.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!lower || lower.length > MAX_BUTTON_TEXT_LENGTH) return null;
 
+  const isManage = MANAGE_HINTS.some((h) => matchesHint(lower, h));
+  const isReject =
+    REJECT_HINTS.some((h) => matchesHint(lower, h)) || MINIMAL_CONSENT_PATTERN.test(lower);
+
+  // "Manage or reject cookies" opens a second layer; it is not a first-layer reject.
+  if (isReject && isManage) return "manage";
   // Check reject first - "only necessary" should not match "accept" hints
-  if (REJECT_HINTS.some((h) => matchesHint(lower, h))) return "reject";
+  if (isReject) return "reject";
   // Check save before manage - "save preferences" should match save, not manage
   if (SAVE_HINTS.some((h) => matchesHint(lower, h))) return "save";
   // Check advanced before manage - "show purposes" is deeper navigation
