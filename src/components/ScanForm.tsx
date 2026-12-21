@@ -29,6 +29,7 @@ export function ScanForm({ url, onUrlChange, onScan, loading, error }: ScanFormP
         </label>
 
         <button
+          type="button"
           className="inline-flex h-12 items-center justify-center border-2 border-ink bg-signal px-8 text-sm font-bold uppercase tracking-widest text-ink transition-colors duration-150 hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
           onClick={onScan}
           disabled={loading}
