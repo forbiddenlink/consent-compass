@@ -68,7 +68,7 @@ async function closeWithin(
   closing: Promise<void>,
   mark: (step: string) => void,
   step: string,
-): Promise<void> {
+): Promise<"ok" | "error" | "timeout"> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<"timeout">((resolve) => {
     timer = setTimeout(() => resolve("timeout"), CLOSE_STEP_TIMEOUT_MS);
@@ -78,13 +78,8 @@ async function closeWithin(
     timedOut,
   ]);
   clearTimeout(timer);
-  if (outcome === "timeout") {
-    pendingCloses++;
-    void closing.finally(() => {
-      pendingCloses--;
-    }).catch(() => undefined);
-  }
   mark(outcome === "ok" ? step : `${step}-${outcome}`);
+  return outcome;
 }
 
 export async function scanUrl(url: string): Promise<ScanResult> {
@@ -918,6 +913,18 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // overruns is left running; the response no longer waits for it.
     await closeWithin(page.close(), mark, "page-closed");
     await closeWithin(context.close(), mark, "context-closed");
-    await closeWithin(browser.close(), mark, "closed");
+    // Only the browser close frees Chromium, so only it holds a scan slot
+    // while it overruns: one slot per browser, released when the close
+    // settles. A close that never settles keeps its slot, because that
+    // Chromium may still be running.
+    const browserClosing = browser.close();
+    if ((await closeWithin(browserClosing, mark, "closed")) === "timeout") {
+      pendingCloses++;
+      void browserClosing
+        .catch(() => undefined)
+        .finally(() => {
+          pendingCloses--;
+        });
+    }
   }
 }
