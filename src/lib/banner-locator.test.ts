@@ -166,4 +166,25 @@ describe("locateBanner platform presence", () => {
       await page.close();
     }
   }, 20_000);
+  // Seen live: bild.de loads Sourcepoint inline (no script src, only window._sp_);
+  // quantcast.com loads Quantcast Choice from cmp.inmobi.com since the InMobi rebrand;
+  // corriere.it loads Google Funding Choices from fundingchoicesmessages.google.com.
+  it.each([
+    ["Sourcepoint", `<script>window._sp_ = { config: {} };</script>`],
+    ["Quantcast", `<script type="text/plain" src="https://cmp.inmobi.com/tcfv2/cmp2.js"></script>`],
+    [
+      "Google Funding Choices",
+      `<script type="text/plain" src="https://fundingchoicesmessages.google.com/i/pub-1?ers=1"></script>`,
+    ],
+  ])("reports hidden %s from its live loading pattern", async (vendor, head) => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(`<html><head>${head}</head><body><p>Hello</p></body></html>`);
+      const result = await locateBanner(page);
+      expect(result.location).toBeNull();
+      expect(result.hiddenCmp).toBe(vendor);
+    } finally {
+      await page.close();
+    }
+  }, 20_000);
 });

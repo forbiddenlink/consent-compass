@@ -48,13 +48,18 @@ export const CMP_FRAMES: { vendor: string; urlPattern: RegExp }[] = [
  * Signs that a platform's script loaded even when it shows no banner
  * (for example, a visitor outside the regions it targets).
  */
-export const CMP_PRESENCE: CmpRoot[] = [
+export const CMP_PRESENCE: (CmpRoot & { global?: string })[] = [
   { vendor: "OneTrust", selector: "script[src*='otSDKStub'], script[src*='cdn.cookielaw.org'], #onetrust-consent-sdk" },
   { vendor: "Cookiebot", selector: "script#Cookiebot, script[src*='consent.cookiebot.com'], #CookiebotWidget" },
   { vendor: "Didomi", selector: "script[src*='sdk.privacy-center.org'], #didomi-host" },
   { vendor: "Usercentrics", selector: "script[src*='usercentrics.eu']" },
-  { vendor: "Quantcast", selector: "script[src*='quantcast.mgr.consensu.org'], script[src*='cmp.quantcast.com']" },
-  { vendor: "Sourcepoint", selector: "script[src*='privacy-mgmt.com'], script[src*='sourcepoint']" },
+  {
+    vendor: "Quantcast",
+    selector: "script[src*='quantcast.mgr.consensu.org'], script[src*='cmp.quantcast.com'], script[src*='cmp.inmobi.com']",
+  },
+  // Some publishers inline the Sourcepoint loader, leaving only the global behind.
+  { vendor: "Sourcepoint", selector: "script[src*='privacy-mgmt.com'], script[src*='sourcepoint']", global: "_sp_" },
+  { vendor: "Google Funding Choices", selector: "script[src*='fundingchoicesmessages.google.com']", global: "googlefc" },
   { vendor: "TrustArc", selector: "script[src*='trustarc.com']" },
 ];
 
@@ -177,13 +182,12 @@ export async function waitForConsentUi(
   extendedTimeoutMs = 12000,
 ): Promise<void> {
   const rootSelector = CMP_ROOTS.map((c) => c.selector).join(", ");
-  const presenceSelector = CMP_PRESENCE.map((c) => c.selector).join(", ");
   const start = Date.now();
   let deadline = start + timeoutMs;
   let extended = false;
   while (Date.now() < deadline) {
     // A platform script is loaded but has not rendered yet: give it longer.
-    if (!extended && (await page.locator(presenceSelector).count().catch(() => 0)) > 0) {
+    if (!extended && (await presentCmp(page))) {
       deadline = start + extendedTimeoutMs;
       extended = true;
     }
@@ -223,14 +227,22 @@ export async function locateBanner(page: Page): Promise<BannerSearchResult> {
   const generic = await findGeneric(page);
   if (generic) return { location: generic, hiddenCmp };
 
-  if (!hiddenCmp) {
-    for (const cmp of CMP_PRESENCE) {
-      if ((await page.locator(cmp.selector).count().catch(() => 0)) > 0) {
-        hiddenCmp = cmp.vendor;
-        break;
-      }
-    }
-  }
+  hiddenCmp ??= await presentCmp(page);
 
   return { location: null, hiddenCmp };
+}
+
+/** The first platform whose script tag or page global is present, if any. */
+async function presentCmp(page: Page): Promise<string | undefined> {
+  const globals = await page
+    .evaluate(
+      (names) => names.filter((n) => n in window),
+      CMP_PRESENCE.flatMap((c) => (c.global ? [c.global] : [])),
+    )
+    .catch((): string[] => []);
+  for (const cmp of CMP_PRESENCE) {
+    if (cmp.global && globals.includes(cmp.global)) return cmp.vendor;
+    if ((await page.locator(cmp.selector).count().catch(() => 0)) > 0) return cmp.vendor;
+  }
+  return undefined;
 }
