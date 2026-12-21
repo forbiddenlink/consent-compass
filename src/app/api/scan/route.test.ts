@@ -15,7 +15,6 @@ vi.mock('@/lib/ssrf', async (importOriginal) => {
 
 vi.mock('@/lib/scan', () => ({
   scanUrl: vi.fn(),
-  pendingCloseCount: vi.fn(() => 0),
 }))
 
 import { scanUrl } from '@/lib/scan'

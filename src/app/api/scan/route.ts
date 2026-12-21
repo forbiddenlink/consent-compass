@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { pendingCloseCount, scanUrl } from "@/lib/scan";
+import { scanUrl } from "@/lib/scan";
+import { acquireScanSlot, isScanCapacityFull } from "@/lib/scan-slots";
 import { scanUrl as triggerScanUrl } from "@/trigger/compliance-scan";
 import {
   ScanRequestSchema,
@@ -22,10 +23,6 @@ export const runtime = "nodejs";
 // A scan launches Chromium and navigates with a 30s timeout; the default
 // serverless limit is too tight for that.
 export const maxDuration = 300;
-
-// Maximum concurrent scans (simple semaphore)
-let activeScans = 0;
-const MAX_CONCURRENT_SCANS = 3;
 
 function getClientId(req: Request): string {
   // Try to get real IP from various headers
@@ -76,8 +73,7 @@ export async function POST(req: Request) {
   }
 
   // Check concurrent scan limit
-  // Browsers whose close overran still hold memory, so they count too.
-  if (activeScans + pendingCloseCount() >= MAX_CONCURRENT_SCANS) {
+  if (isScanCapacityFull()) {
     return NextResponse.json(
       {
         status: "error",
@@ -135,7 +131,7 @@ export async function POST(req: Request) {
     }
 
     // Execute scan
-    activeScans++;
+    const releaseSlot = acquireScanSlot();
     try {
       mark("scan-start");
       const result = await scanUrl(urlResult.url);
@@ -170,7 +166,7 @@ export async function POST(req: Request) {
       const response = scanId !== undefined ? { ...result, scanId } : result;
       return NextResponse.json(response, { headers: rateLimitHeaders });
     } finally {
-      activeScans--;
+      releaseSlot();
     }
   } catch (err) {
     // Handle specific error types
