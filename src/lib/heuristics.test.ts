@@ -448,6 +448,31 @@ describe("classifyButtonText", () => {
     expect(classifyButtonText("  Accept  ")).toBe("accept");
     expect(classifyButtonText("\tReject\n")).toBe("reject");
   });
+
+  describe("real platform labels", () => {
+    it.each([
+      ["Necessary cookies only", "reject"],
+      ["Use essential cookies only", "reject"],
+      ["Disagree and close", "reject"],
+      ["Agree and close", "accept"],
+      ["Yes, I’m happy", "accept"],
+      ["Allow selection", "save"],
+      ["Manage or reject cookies", "manage"],
+      ["Customise settings", "manage"],
+    ])('classifies "%s" as %s', (text, expected) => {
+      expect(classifyButtonText(text)).toBe(expected);
+    });
+  });
+
+  describe("text that is not a consent button", () => {
+    it.each([
+      ["Roberto Martínez accepts USMNT job eager to lead the ‘underdogs’ again"],
+      ["Accepted wisdom about cookies is wrong"],
+      ["Senate agrees to a new bill after months of talks about privacy"],
+    ])('returns null for "%s"', (text) => {
+      expect(classifyButtonText(text)).toBeNull();
+    });
+  });
 });
 
 // ============================================================================

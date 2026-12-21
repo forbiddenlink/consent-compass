@@ -591,3 +591,38 @@ describe("Integration", () => {
     expect(result1.eprivacy.score).toBe(result2.eprivacy.score);
   });
 });
+
+describe("Inconclusive checks when banner buttons were not read", () => {
+  function unreadBannerScan(): ScanResult {
+    const scan = createCompliantScanResult();
+    scan.banner = {
+      ...scan.banner,
+      acceptButtons: [],
+      rejectButtons: [],
+      managePrefsButtons: [],
+    };
+    return scan;
+  }
+
+  it("marks button-dependent checks inconclusive instead of failed", () => {
+    const result = analyzeCompliance(unreadBannerScan());
+    const reject = result.gdpr.checks.find((c) => c.id === "gdpr.reject_option");
+    expect(reject?.passed).toBe(false);
+    expect(reject?.inconclusive).toBe(true);
+    expect(result.gdpr.status).not.toBe("fail");
+  });
+
+  it("does not report inconclusive checks as FAILED findings", () => {
+    const findings = generateComplianceFindings(analyzeCompliance(unreadBannerScan()));
+    expect(findings.some((f) => f.id === "compliance.gdpr.reject_option")).toBe(false);
+    expect(findings.some((f) => f.id === "compliance.gdpr.inconclusive")).toBe(true);
+  });
+
+  it("still fails a missing reject button when the banner's buttons were read", () => {
+    const scan = createCompliantScanResult();
+    scan.banner = { ...scan.banner, acceptButtons: ["accept all"], rejectButtons: [], managePrefsButtons: [] };
+    const reject = analyzeCompliance(scan).gdpr.checks.find((c) => c.id === "gdpr.reject_option");
+    expect(reject?.passed).toBe(false);
+    expect(reject?.inconclusive).toBeUndefined();
+  });
+});

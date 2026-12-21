@@ -2,10 +2,8 @@ import { launchBrowser } from "@/lib/browser";
 import type { ScanResult, ConsentFinding, CategorizedCookie, TrackedRequest } from "@/lib/types";
 import { categorizeCookies, summarizeCookiesByCategory, hasPreConsentTracking } from "@/lib/cookies";
 import {
-  BANNER_HINTS,
   clamp,
   scoreFromFindings,
-  classifyButtonText,
   compareCookies,
   generatePostConsentFindings,
   analyzeButtonVisuals,
@@ -47,6 +45,7 @@ import {
 } from "@/lib/screenshots";
 
 import { isRequestAllowed } from "@/lib/ssrf";
+import { locateBanner } from "@/lib/banner-locator";
 
 const SCANNER_VERSION = "0.10.0"; // Added Multi-Regulation Compliance Scoring (Phase 5.1)
 
@@ -140,124 +139,91 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       // Screenshot capture or storage failure shouldn't break the scan
     }
 
-    const html = await page.content();
-    const lower = html.toLowerCase();
+    // Locate the banner and read buttons ONLY from inside it.
+    const { location: banner, hiddenCmp } = await locateBanner(page);
 
-    const detectedByText = BANNER_HINTS.some((h) => lower.includes(h));
-
-    // Heuristic selectors people often use.
-    const selectorCandidates = [
-      "#onetrust-banner-sdk",
-      "#cookie-banner",
-      "[id*='cookie']",
-      "[class*='cookie']",
-      "[id*='consent']",
-      "[class*='consent']",
-      "[aria-label*='cookie']",
-      "[aria-label*='consent']",
-    ];
-
-    const matchedSelectors: string[] = [];
+    const matchedSelectors: string[] = banner ? [banner.selector] : [];
     let bannerBounds: BannerBounds | undefined;
-
-    for (const sel of selectorCandidates) {
-      try {
-        const locator = page.locator(sel);
-        const count = await locator.count();
-        if (count > 0) {
-          matchedSelectors.push(sel);
-          // Capture bounds of first matched banner element for annotation
-          if (!bannerBounds) {
-            const firstEl = locator.first();
-            const box = await firstEl.boundingBox().catch(() => null);
-            if (box) {
-              bannerBounds = {
-                x: box.x,
-                y: box.y,
-                width: box.width,
-                height: box.height,
-              };
-            }
-          }
-        }
-      } catch {
-        // ignore invalid selectors
-      }
+    if (banner) {
+      const box = await banner.root.boundingBox().catch(() => null);
+      if (box) bannerBounds = { x: box.x, y: box.y, width: box.width, height: box.height };
     }
 
-    const acceptButtons: string[] = [];
-    const rejectButtons: string[] = [];
-    const managePrefsButtons: string[] = [];
+    const bannerButtons = banner?.buttons ?? [];
+    const textsFor = (role: string) =>
+      bannerButtons.filter((b) => b.role === role).map((b) => b.text.toLowerCase().slice(0, 80));
+    const acceptButtons = textsFor("accept");
+    const rejectButtons = textsFor("reject");
+    const managePrefsButtons = textsFor("manage");
+    const firstAcceptButton = bannerButtons.find((b) => b.role === "accept")?.locator ?? null;
+    const firstManageButtonLocator = bannerButtons.find((b) => b.role === "manage")?.locator ?? null;
+
+    // Capture visual data for the first accept and reject buttons.
     const buttonVisuals: ButtonVisualData[] = [];
-    let firstManageButtonLocator: ReturnType<typeof page.locator> | null = null;
-
-    // Search visible-ish buttons/links by their text.
-    const clickable = page.locator("button, [role='button'], a");
-    const clickableCount = await clickable.count();
-    for (let i = 0; i < Math.min(clickableCount, 220); i++) {
-      const el = clickable.nth(i);
-      const text = (await el.innerText().catch(() => "")).trim();
-      if (!text) continue;
-
-      const classification = classifyButtonText(text);
-      if (classification === "accept") acceptButtons.push(text.toLowerCase().slice(0, 80));
-      if (classification === "reject") rejectButtons.push(text.toLowerCase().slice(0, 80));
-      if (classification === "manage") {
-        managePrefsButtons.push(text.toLowerCase().slice(0, 80));
-        // Store first visible manage button for rejection flow
-        if (!firstManageButtonLocator) {
-          const isVisible = await el.isVisible().catch(() => false);
-          if (isVisible) firstManageButtonLocator = el;
+    for (const role of ["accept", "reject"] as const) {
+      const btn = bannerButtons.find((b) => b.role === role);
+      if (!btn) continue;
+      try {
+        const box = await btn.locator.boundingBox();
+        const styles = await btn.locator.evaluate((node) => {
+          const computed = window.getComputedStyle(node);
+          return { backgroundColor: computed.backgroundColor, color: computed.color };
+        });
+        if (box) {
+          buttonVisuals.push({
+            text: btn.text,
+            role,
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+            backgroundColor: styles.backgroundColor,
+            textColor: styles.color,
+          });
         }
+      } catch {
+        // Ignore visual capture errors
       }
-
-      // Capture visual data for accept and reject buttons (first of each type)
-      if (
-        (classification === "accept" || classification === "reject") &&
-        !buttonVisuals.some((b) => b.role === classification)
-      ) {
-        try {
-          const isVisible = await el.isVisible().catch(() => false);
-          if (isVisible) {
-            const box = await el.boundingBox();
-            const styles = await el.evaluate((node) => {
-              const computed = window.getComputedStyle(node);
-              return {
-                backgroundColor: computed.backgroundColor,
-                color: computed.color,
-              };
-            });
-            if (box) {
-              buttonVisuals.push({
-                text: text.slice(0, 80),
-                role: classification,
-                width: Math.round(box.width),
-                height: Math.round(box.height),
-                backgroundColor: styles.backgroundColor,
-                textColor: styles.color,
-              });
-            }
-          }
-        } catch {
-          // Ignore visual capture errors
-        }
-      }
-
-      if (acceptButtons.length > 10 && rejectButtons.length > 10 && managePrefsButtons.length > 10) break;
     }
 
     const findings: ConsentFinding[] = [];
 
-    const bannerDetected =
-      detectedByText || matchedSelectors.length > 0 || acceptButtons.length > 0 || rejectButtons.length > 0;
-    const confidence = clamp(
-      (detectedByText ? 0.3 : 0) +
-        (matchedSelectors.length > 0 ? 0.45 : 0) +
-        (acceptButtons.length > 0 ? 0.15 : 0) +
-        (rejectButtons.length > 0 ? 0.1 : 0),
-      0,
-      1,
-    );
+    const bannerDetected = banner !== null;
+    const confidence = !banner
+      ? 0
+      : banner.source === "generic"
+        ? clamp(
+            0.55 + (acceptButtons.length > 0 ? 0.25 : 0) + (rejectButtons.length > 0 ? 0.1 : 0),
+            0,
+            1,
+          )
+        : 0.95;
+
+    if (!banner && hiddenCmp) {
+      findings.push({
+        id: "banner.cmp_hidden",
+        title: `${hiddenCmp} consent platform loaded, but no banner was shown`,
+        severity: "info",
+        detail:
+          "The site loads a consent platform, but it did not display a banner to this scan. Many platforms only show the banner to visitors in certain regions, or after a delay. Button-based checks are inconclusive for this scan.",
+      });
+    }
+
+    // Audit banner accessibility now, while the banner is still on screen.
+    // (It used to run after the accept click, when the banner was gone.)
+    let accessibilityResult: AccessibilityResult | undefined;
+    if (banner) {
+      try {
+        accessibilityResult = await auditAccessibility(page, banner.root);
+        findings.push(...generateAccessibilityFindings(accessibilityResult));
+      } catch (err) {
+        findings.push({
+          id: "a11y.audit.error",
+          title: "Accessibility audit failed",
+          severity: "info",
+          category: "accessibility",
+          detail: `Could not complete accessibility audit: ${err instanceof Error ? err.message : "Unknown error"}`,
+        });
+      }
+    }
 
     const preConsentCookiesRaw = await context.cookies();
     const preConsentCookies: CategorizedCookie[] = categorizeCookies(
@@ -335,16 +301,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // FRICTION SCORING: Click, visual, and cognitive friction
     // =========================================================================
     // Extract banner text for cognitive analysis
-    let bannerText = "";
-    if (matchedSelectors.length > 0) {
-      try {
-        // Get text from first matched consent element
-        const bannerEl = page.locator(matchedSelectors[0]).first();
-        bannerText = await bannerEl.innerText().catch(() => "");
-      } catch {
-        // Fall back to checking common banner selectors
-      }
-    }
+    const bannerText = banner ? await banner.root.innerText().catch(() => "") : "";
 
     // Analyze cognitive friction patterns
     const cognitiveResult = analyzeCognitiveFriction(bannerText);
@@ -492,22 +449,11 @@ export async function scanUrl(url: string): Promise<ScanResult> {
 
     if (acceptButtons.length > 0) {
       try {
-        // Find the first clickable accept button
-        const clickable = page.locator("button, [role='button'], a");
-        const clickableCount = await clickable.count();
+        // Click the accept button found inside the banner.
         let clicked = false;
-
-        for (let i = 0; i < Math.min(clickableCount, 220) && !clicked; i++) {
-          const el = clickable.nth(i);
-          const text = (await el.innerText().catch(() => "")).trim();
-          if (classifyButtonText(text) === "accept") {
-            // Check if element is visible and clickable
-            const isVisible = await el.isVisible().catch(() => false);
-            if (isVisible) {
-              await el.click({ timeout: 5000 });
-              clicked = true;
-            }
-          }
+        if (firstAcceptButton && (await firstAcceptButton.isVisible().catch(() => false))) {
+          await firstAcceptButton.click({ timeout: 5000 });
+          clicked = true;
         }
 
         if (clicked) {
@@ -700,30 +646,6 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     findings.push(...gpcFindings);
 
     // =========================================================================
-    // ACCESSIBILITY AUDIT (Phase 5.3)
-    // =========================================================================
-    let accessibilityResult: AccessibilityResult | undefined;
-    if (bannerDetected && matchedSelectors.length > 0) {
-      try {
-        // Use the first matched selector for accessibility audit
-        accessibilityResult = await auditAccessibility(page, matchedSelectors[0]);
-
-        // Add accessibility findings
-        const a11yFindings = generateAccessibilityFindings(accessibilityResult);
-        findings.push(...a11yFindings);
-      } catch (err) {
-        // Log error but don't fail the scan
-        findings.push({
-          id: "a11y.audit.error",
-          title: "Accessibility audit failed",
-          severity: "info",
-          category: "accessibility",
-          detail: `Could not complete accessibility audit: ${err instanceof Error ? err.message : "Unknown error"}`,
-        });
-      }
-    }
-
-    // =========================================================================
     // MULTI-REGULATION COMPLIANCE ANALYSIS (Phase 5.1)
     // =========================================================================
     // Build partial scan result for compliance analysis
@@ -735,6 +657,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       banner: {
         detected: bannerDetected,
         confidence,
+        vendor: banner?.vendor,
         selectors: matchedSelectors.slice(0, 10),
         acceptButtons: acceptButtons.slice(0, 10),
         rejectButtons: rejectButtons.slice(0, 10),
@@ -826,6 +749,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
       banner: {
         detected: bannerDetected,
         confidence,
+        vendor: banner?.vendor,
         selectors: matchedSelectors.slice(0, 10),
         acceptButtons: acceptButtons.slice(0, 10),
         rejectButtons: rejectButtons.slice(0, 10),

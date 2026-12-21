@@ -561,9 +561,10 @@ export function calculateAccessibilityScore(result: {
  */
 export async function auditAccessibility(
   page: Page,
-  bannerSelector: string
+  bannerSelector: string | Locator
 ): Promise<AccessibilityResult> {
-  const banner = page.locator(bannerSelector).first();
+  const banner =
+    typeof bannerSelector === "string" ? page.locator(bannerSelector).first() : bannerSelector;
 
   // Check if banner exists and is visible
   const exists = await banner.count() > 0;
