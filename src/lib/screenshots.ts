@@ -281,6 +281,13 @@ export async function screenshotsExist(domain: string): Promise<boolean> {
  */
 export const MAX_EVIDENCE_HEIGHT = 4000;
 
+/**
+ * Longest wait for one evidence screenshot. On Vercel, captures of some pages
+ * ran into Playwright's 30s default and failed anyway, costing a minute per
+ * scan; a capture that has not finished by now is not going to.
+ */
+export const EVIDENCE_TIMEOUT_MS = 8000;
+
 /** Capture a page screenshot for scan evidence, bounded to MAX_EVIDENCE_HEIGHT. */
 export async function captureEvidence(page: Page, filePath?: string): Promise<Buffer> {
   const { width, height } = await page.evaluate(() => ({
@@ -290,6 +297,7 @@ export async function captureEvidence(page: Page, filePath?: string): Promise<Bu
   return page.screenshot({
     path: filePath,
     fullPage: true,
+    timeout: EVIDENCE_TIMEOUT_MS,
     clip: { x: 0, y: 0, width, height: Math.min(height, MAX_EVIDENCE_HEIGHT) },
   });
 }

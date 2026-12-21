@@ -42,6 +42,14 @@ function getClientId(req: Request): string {
 }
 
 export async function POST(req: Request) {
+  // Route timings go to the function log; a production scan spent about 128s
+  // before scanUrl started, and these show whether that is before or inside
+  // this handler.
+  const received = Date.now();
+  const mark = (step: string): void => {
+    console.info(JSON.stringify({ route: "scan", step, ms: Date.now() - received }));
+  };
+  mark("received");
   const clientId = getClientId(req);
 
   // Check rate limit
@@ -92,6 +100,7 @@ export async function POST(req: Request) {
 
     // Validate and normalize URL
     const urlResult = await validateAndResolveUrl(body.url);
+    mark("validated");
     if (!urlResult.valid) {
       return NextResponse.json(
         {
@@ -127,7 +136,9 @@ export async function POST(req: Request) {
     // Execute scan
     activeScans++;
     try {
+      mark("scan-start");
       const result = await scanUrl(urlResult.url);
+      mark("scan-end");
 
       // Save successful scans to database
       let scanId: number | undefined;
