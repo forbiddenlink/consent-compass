@@ -43,8 +43,7 @@ async function main() {
   // Parse categories
   const categories = new Map();
   const categoryRegex = /INSERT INTO categories VALUES\((\d+),'([^']+)'\);/g;
-  let match;
-  while ((match = categoryRegex.exec(sql)) !== null) {
+  for (const match of sql.matchAll(categoryRegex)) {
     categories.set(parseInt(match[1]), match[2]);
   }
   console.log(`Parsed ${categories.size} categories`);
@@ -52,7 +51,7 @@ async function main() {
   // Parse companies
   const companies = new Map();
   const companyRegex = /INSERT INTO companies VALUES\('([^']+)','([^']+)',/g;
-  while ((match = companyRegex.exec(sql)) !== null) {
+  for (const match of sql.matchAll(companyRegex)) {
     companies.set(match[1], match[2]);
   }
   console.log(`Parsed ${companies.size} companies`);
@@ -60,7 +59,7 @@ async function main() {
   // Parse trackers (id, name, category_id, website, company_id, ...)
   const trackers = new Map();
   const trackerRegex = /INSERT INTO trackers VALUES\('([^']+)','([^']*)',(\d+),/g;
-  while ((match = trackerRegex.exec(sql)) !== null) {
+  for (const match of sql.matchAll(trackerRegex)) {
     const [, id, name, categoryId] = match;
     trackers.set(id, {
       name: name || id,
@@ -72,7 +71,7 @@ async function main() {
   // Parse tracker_domains (tracker_id, domain, ...)
   const domains = [];
   const domainRegex = /INSERT INTO tracker_domains VALUES\('([^']+)','([^']+)',/g;
-  while ((match = domainRegex.exec(sql)) !== null) {
+  for (const match of sql.matchAll(domainRegex)) {
     const [, trackerId, domain] = match;
     const tracker = trackers.get(trackerId);
     if (!tracker) continue;

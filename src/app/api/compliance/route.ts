@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     const findings = generateCookieFindings(scanResult);
 
     // Optional: TCF validation
-    let tcfValidation;
+    let tcfValidation: ReturnType<typeof validateTCFConsent> | undefined;
     if (validateTCF && allowedCategories) {
       const consentState = generateConsentStateFromCategories(allowedCategories);
       tcfValidation = validateTCFConsent(consentState);

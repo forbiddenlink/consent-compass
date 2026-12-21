@@ -38,7 +38,7 @@ function ScoreCircle({ score }: { score: number }) {
 
   return (
     <div className="relative h-24 w-24">
-      <svg className="h-24 w-24 -rotate-90 transform" viewBox="0 0 100 100">
+      <svg className="h-24 w-24 -rotate-90 transform" viewBox="0 0 100 100" aria-hidden="true">
         <circle
           cx="50"
           cy="50"
