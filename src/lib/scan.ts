@@ -53,6 +53,40 @@ const SCANNER_VERSION = "0.10.0"; // Added Multi-Regulation Compliance Scoring (
 const UA =
   "ConsentCompass/0.1 (Playwright; +https://example.local) AppleWebKit/537.36 (KHTML, like Gecko) Chrome Safari";
 
+/** Longest wait for each step of closing the scan's browser. */
+const CLOSE_STEP_TIMEOUT_MS = 5000;
+
+// Close steps that overran and are still running. A browser here may still
+// hold memory, so the scan route counts these against its concurrency limit.
+let pendingCloses = 0;
+
+export function pendingCloseCount(): number {
+  return pendingCloses;
+}
+
+async function closeWithin(
+  closing: Promise<void>,
+  mark: (step: string) => void,
+  step: string,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), CLOSE_STEP_TIMEOUT_MS);
+  });
+  const outcome = await Promise.race([
+    closing.then(() => "ok" as const, () => "error" as const),
+    timedOut,
+  ]);
+  clearTimeout(timer);
+  if (outcome === "timeout") {
+    pendingCloses++;
+    void closing.finally(() => {
+      pendingCloses--;
+    }).catch(() => undefined);
+  }
+  mark(outcome === "ok" ? step : `${step}-${outcome}`);
+}
+
 export async function scanUrl(url: string): Promise<ScanResult> {
   const started = Date.now();
   // Step timings go to the function log, so a scan that hits the time limit
@@ -879,9 +913,11 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // on a DNS lookup for the SSRF guard. On Vercel that held a finished
     // Cookiebot scan for about 106s. Make pending handlers deny now instead.
     signalClosing();
-    await page.close().catch(() => undefined);
-    await context.close().catch(() => undefined);
-    await browser.close().catch(() => undefined);
-    mark("closed");
+    // Closing still held that scan for about 115s after the SSRF fix, so each
+    // step is logged and given at most CLOSE_STEP_TIMEOUT_MS. A step that
+    // overruns is left running; the response no longer waits for it.
+    await closeWithin(page.close(), mark, "page-closed");
+    await closeWithin(context.close(), mark, "context-closed");
+    await closeWithin(browser.close(), mark, "closed");
   }
 }

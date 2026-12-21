@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { scanUrl } from "@/lib/scan";
+import { pendingCloseCount, scanUrl } from "@/lib/scan";
 import { scanUrl as triggerScanUrl } from "@/trigger/compliance-scan";
 import {
   ScanRequestSchema,
@@ -76,7 +76,8 @@ export async function POST(req: Request) {
   }
 
   // Check concurrent scan limit
-  if (activeScans >= MAX_CONCURRENT_SCANS) {
+  // Browsers whose close overran still hold memory, so they count too.
+  if (activeScans + pendingCloseCount() >= MAX_CONCURRENT_SCANS) {
     return NextResponse.json(
       {
         status: "error",
