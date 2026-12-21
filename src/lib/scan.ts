@@ -41,6 +41,7 @@ import {
   annotateBanner,
   cleanupScreenshots,
   generateTimestamp,
+  captureEvidence,
   type BannerBounds,
 } from "@/lib/screenshots";
 
@@ -128,7 +129,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     let preConsentBuffer: Buffer | undefined;
     let preConsentScreenshotPath: string | undefined;
     try {
-      preConsentBuffer = await page.screenshot({ fullPage: true });
+      preConsentBuffer = await captureEvidence(page);
       preConsentScreenshotPath = await saveScreenshot(
         preConsentBuffer,
         domain,
@@ -462,7 +463,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
 
           // Capture post-consent screenshot
           try {
-            const postConsentBuffer = await page.screenshot({ fullPage: true });
+            const postConsentBuffer = await captureEvidence(page);
             postConsentScreenshotPath = await saveScreenshot(
               postConsentBuffer,
               domain,
@@ -705,7 +706,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     const safeHost = new URL(url).hostname.replace(/[^a-z0-9.-]/gi, "_");
     const screenshotPath = `/tmp/consent-compass-${safeHost}-${Date.now()}.png`;
     try {
-      await page.screenshot({ path: screenshotPath, fullPage: true });
+      await captureEvidence(page, screenshotPath);
     } catch {
       // Legacy artifact only; not worth failing the scan
     }
