@@ -274,7 +274,22 @@ export async function screenshotsExist(domain: string): Promise<boolean> {
   }
 }
 
-/** Capture a page screenshot for scan evidence. */
+/**
+ * Tallest screenshot kept as scan evidence, in CSS pixels. The banner sits in
+ * the first viewport; capturing a 12,800px page took about 23s on Vercel and
+ * pushed the scan past its time limit.
+ */
+export const MAX_EVIDENCE_HEIGHT = 4000;
+
+/** Capture a page screenshot for scan evidence, bounded to MAX_EVIDENCE_HEIGHT. */
 export async function captureEvidence(page: Page, filePath?: string): Promise<Buffer> {
-  return page.screenshot({ path: filePath, fullPage: true });
+  const { width, height } = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    height: document.documentElement.scrollHeight,
+  }));
+  return page.screenshot({
+    path: filePath,
+    fullPage: true,
+    clip: { x: 0, y: 0, width, height: Math.min(height, MAX_EVIDENCE_HEIGHT) },
+  });
 }
