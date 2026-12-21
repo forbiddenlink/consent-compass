@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 
 // A scan launches Chromium and navigates with a 30s timeout; the default
 // serverless limit is too tight for that.
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Maximum concurrent scans (simple semaphore)
 let activeScans = 0;

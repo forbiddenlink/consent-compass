@@ -170,10 +170,22 @@ async function findGeneric(page: Page): Promise<BannerLocation | null> {
  * Consent platforms load asynchronously, often seconds after DOMContentLoaded.
  * Wait (bounded) until a known platform container or platform iframe appears.
  */
-export async function waitForConsentUi(page: Page, timeoutMs = 6000): Promise<void> {
+export async function waitForConsentUi(
+  page: Page,
+  timeoutMs = 6000,
+  extendedTimeoutMs = 12000,
+): Promise<void> {
   const rootSelector = CMP_ROOTS.map((c) => c.selector).join(", ");
-  const deadline = Date.now() + timeoutMs;
+  const presenceSelector = CMP_PRESENCE.map((c) => c.selector).join(", ");
+  const start = Date.now();
+  let deadline = start + timeoutMs;
+  let extended = false;
   while (Date.now() < deadline) {
+    // A platform script is loaded but has not rendered yet: give it longer.
+    if (!extended && (await page.locator(presenceSelector).count().catch(() => 0)) > 0) {
+      deadline = start + extendedTimeoutMs;
+      extended = true;
+    }
     if ((await page.locator(rootSelector).count().catch(() => 0)) > 0) return;
     if (page.frames().some((f) => CMP_FRAMES.some((c) => c.urlPattern.test(f.url())))) return;
     await page.waitForTimeout(250);
