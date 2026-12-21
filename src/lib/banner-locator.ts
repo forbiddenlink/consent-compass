@@ -113,12 +113,13 @@ async function readLabel(el: Locator): Promise<string> {
 
 /** Read and classify the visible buttons inside a root. */
 export async function readBannerButtons(root: Locator): Promise<BannerButton[]> {
-  const clickable = root.locator(CLICKABLE);
+  // Filter to visible elements before capping: platforms like Cookiebot keep
+  // hundreds of hidden links (a Details tab) ahead of the decision buttons.
+  const clickable = root.locator(CLICKABLE).filter({ visible: true });
   const count = Math.min(await clickable.count().catch(() => 0), MAX_BUTTONS_PER_ROOT);
   const buttons: BannerButton[] = [];
   for (let i = 0; i < count; i++) {
     const el = clickable.nth(i);
-    if (!(await el.isVisible().catch(() => false))) continue;
     const text = await readLabel(el);
     const role = classifyButtonText(text);
     if (role) buttons.push({ text: text.replace(/\s+/g, " ").slice(0, 80), role, locator: el });

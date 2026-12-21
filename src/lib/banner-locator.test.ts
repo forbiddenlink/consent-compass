@@ -27,6 +27,16 @@ const FIXTURES: Record<string, string> = {
       <button>Allow selection</button>
       <button>Customize</button>
       <button id="CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll">Allow all</button></div>`,
+  // Real Cookiebot dialogs hold a hidden Details tab with hundreds of cookie
+  // declaration links ahead of the decision buttons in DOM order.
+  cookiebotDetails: `${ARTICLE}
+    <div id="CybotCookiebotDialog"><h2>This website uses cookies</h2>
+      <div id="CybotCookiebotDialogTabContentDetails" style="display:none">
+        ${Array.from({ length: 150 }, (_, i) => `<a href="#c${i}">cookie ${i}</a><button>toggle ${i}</button>`).join("")}
+      </div>
+      <button id="CybotCookiebotDialogBodyButtonDecline">Deny</button>
+      <button>Customize</button>
+      <button id="CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll">Allow all</button></div>`,
   didomi: `${ARTICLE}
     <div id="didomi-notice"><p>We and our partners use cookies.</p>
       <button>Learn More →</button>
@@ -109,6 +119,7 @@ describe("locateBanner", () => {
   it.each([
     ["onetrust", "OneTrust", ["accept all cookies"], ["necessary cookies only"], ["customize settings"]],
     ["cookiebot", "Cookiebot", ["allow all"], ["deny"], ["customize"]],
+    ["cookiebotDetails", "Cookiebot", ["allow all"], ["deny"], ["customize"]],
     ["didomi", "Didomi", ["agree and close"], ["disagree and close"], []],
     ["quantcast", "Quantcast", ["agree"], ["disagree"], ["more options"]],
     ["usercentricsShadow", "Usercentrics", ["accept all"], ["deny"], ["settings"]],
