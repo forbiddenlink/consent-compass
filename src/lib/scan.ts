@@ -1,4 +1,5 @@
 import { launchBrowser } from "@/lib/browser";
+import { holdSlotUntilSettled } from "@/lib/scan-slots";
 import type { ScanResult, ConsentFinding, CategorizedCookie, TrackedRequest } from "@/lib/types";
 import { categorizeCookies, summarizeCookiesByCategory, hasPreConsentTracking } from "@/lib/cookies";
 import {
@@ -55,14 +56,6 @@ const UA =
 
 /** Longest wait for each step of closing the scan's browser. */
 const CLOSE_STEP_TIMEOUT_MS = 5000;
-
-// Close steps that overran and are still running. A browser here may still
-// hold memory, so the scan route counts these against its concurrency limit.
-let pendingCloses = 0;
-
-export function pendingCloseCount(): number {
-  return pendingCloses;
-}
 
 async function closeWithin(
   closing: Promise<void>,
@@ -919,12 +912,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // Chromium may still be running.
     const browserClosing = browser.close();
     if ((await closeWithin(browserClosing, mark, "closed")) === "timeout") {
-      pendingCloses++;
-      void browserClosing
-        .catch(() => undefined)
-        .finally(() => {
-          pendingCloses--;
-        });
+      holdSlotUntilSettled(browserClosing);
     }
   }
 }

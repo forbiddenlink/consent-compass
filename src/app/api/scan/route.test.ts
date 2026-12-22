@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { POST } from './route'
 import { resetAllRateLimits } from '@/lib/rateLimit'
+import { MAX_CONCURRENT_SCANS, tryAcquireScanSlot } from '@/lib/scan-slots'
 
 // Mock the scan module
 // Keep route tests offline: DNS resolution is covered in ssrf.test.ts.
@@ -15,7 +16,6 @@ vi.mock('@/lib/ssrf', async (importOriginal) => {
 
 vi.mock('@/lib/scan', () => ({
   scanUrl: vi.fn(),
-  pendingCloseCount: vi.fn(() => 0),
 }))
 
 import { scanUrl } from '@/lib/scan'
@@ -309,5 +309,32 @@ describe('POST /api/scan', () => {
       expect(res.status).toBe(500)
       expect(json.code).toBe('INTERNAL_ERROR')
     })
+  })
+})
+
+describe('POST /api/scan concurrency limit', () => {
+  beforeEach(() => {
+    resetAllRateLimits()
+    mockScanUrl.mockReset()
+  })
+
+  it('returns 503 without scanning or starting the domain cooldown when every slot is taken', async () => {
+    const releases: Array<() => void> = []
+    for (let i = 0; i < MAX_CONCURRENT_SCANS; i++) {
+      releases.push(tryAcquireScanSlot() as () => void)
+    }
+    try {
+      const busy = await POST(createRequest({ url: 'https://example.com' }))
+      expect(busy.status).toBe(503)
+      expect((await busy.json()).code).toBe('SERVER_BUSY')
+      expect(mockScanUrl).not.toHaveBeenCalled()
+    } finally {
+      releases.forEach((release) => {
+      release();
+    })
+    }
+    mockScanUrl.mockResolvedValue(createMockScanResult() as Awaited<ReturnType<typeof scanUrl>>)
+    const ok = await POST(createRequest({ url: 'https://example.com' }))
+    expect(ok.status).toBe(200)
   })
 })
