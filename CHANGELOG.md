@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.2](https://github.com/forbiddenlink/consent-compass/compare/v1.3.1...v1.3.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* bound evidence screenshots so tall pages finish scanning ([#196](https://github.com/forbiddenlink/consent-compass/issues/196)) ([9c64433](https://github.com/forbiddenlink/consent-compass/commit/9c6443352fb274401bd6037fe860b312091d9c8f))
+* cap each browser close step at 5s and log which one stalls ([#200](https://github.com/forbiddenlink/consent-compass/issues/200)) ([c86d3d7](https://github.com/forbiddenlink/consent-compass/commit/c86d3d71cc8584e032299572147497fc791d70f2))
+* **deps:** bump next to 16.5.3 (Dec 15 security release) ([#201](https://github.com/forbiddenlink/consent-compass/issues/201)) ([67e9db5](https://github.com/forbiddenlink/consent-compass/commit/67e9db5ce2f826e4c8adc17a3dd254b7f14a0624))
+* detect consent platforms seen on live EU sites; make biome:check run ([#195](https://github.com/forbiddenlink/consent-compass/issues/195)) ([400d047](https://github.com/forbiddenlink/consent-compass/commit/400d047b7662ba0717cb82d6f9f7725cce8dd840))
+* find the real consent banner and stop false GDPR failures ([#193](https://github.com/forbiddenlink/consent-compass/issues/193)) ([e6d6712](https://github.com/forbiddenlink/consent-compass/commit/e6d671296ebcb650a39121b18e5ee3013147b198))
+* give up on evidence screenshots after 8s and time the scan route ([#198](https://github.com/forbiddenlink/consent-compass/issues/198)) ([69def22](https://github.com/forbiddenlink/consent-compass/commit/69def222ebe7adefe55a7be075a791f83010dd50))
+* hold one scan slot per overrunning browser close, not per step ([#202](https://github.com/forbiddenlink/consent-compass/issues/202)) ([d802921](https://github.com/forbiddenlink/consent-compass/commit/d8029213d7a0533f988f1e115675e3d4503607c1))
+* kill the scan's Chromium instead of closing it gracefully ([#205](https://github.com/forbiddenlink/consent-compass/issues/205)) ([3aa6ff5](https://github.com/forbiddenlink/consent-compass/commit/3aa6ff5bd6aca5b15ed9ce73b812f8081fb68040))
+* limit /api/report like /api/scan and reserve scan slots atomically ([#203](https://github.com/forbiddenlink/consent-compass/issues/203)) ([86b85f6](https://github.com/forbiddenlink/consent-compass/commit/86b85f6ee1bc4781dc989547e57eb3327242fe74))
+* log scan step timings and allow scans up to 300s ([#197](https://github.com/forbiddenlink/consent-compass/issues/197)) ([b4b732c](https://github.com/forbiddenlink/consent-compass/commit/b4b732c3cab27ee38a8c18bb1a1f96214becc608))
+* stop evidence screenshots from hanging the browser close on Vercel ([#204](https://github.com/forbiddenlink/consent-compass/issues/204)) ([38e7809](https://github.com/forbiddenlink/consent-compass/commit/38e78091a1363b0673bde6b369883cb6304e2300))
+* stop scans waiting on pending SSRF checks when they close ([#199](https://github.com/forbiddenlink/consent-compass/issues/199)) ([8ecbcda](https://github.com/forbiddenlink/consent-compass/commit/8ecbcdae45f74d8739d30bad422d828897121099))
+
 ## [1.3.1](https://github.com/forbiddenlink/consent-compass/compare/v1.3.0...v1.3.1) (2026-12-19)
 
 
