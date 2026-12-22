@@ -54,7 +54,7 @@ const SCANNER_VERSION = "0.10.0"; // Added Multi-Regulation Compliance Scoring (
 const UA =
   "ConsentCompass/0.1 (Playwright; +https://example.local) AppleWebKit/537.36 (KHTML, like Gecko) Chrome Safari";
 
-/** Longest wait for each step of closing the scan's browser. */
+/** Longest wait for killing the scan's browser. */
 const CLOSE_STEP_TIMEOUT_MS = 5000;
 
 async function closeWithin(
@@ -85,7 +85,7 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     console.info(JSON.stringify({ scan: scanHost, step, ms: Date.now() - started }));
   };
 
-  const browser = await launchBrowser();
+  const { browser, kill } = await launchBrowser();
   const context = await browser.newContext({
     userAgent: UA,
     viewport: { width: 1440, height: 900 },
@@ -891,18 +891,13 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // on a DNS lookup for the SSRF guard. On Vercel that held a finished
     // Cookiebot scan for about 106s. Make pending handlers deny now instead.
     signalClosing();
-    // Closing still held that scan for about 115s after the SSRF fix, so each
-    // step is logged and given at most CLOSE_STEP_TIMEOUT_MS. A step that
-    // overruns is left running; the response no longer waits for it.
-    await closeWithin(page.close(), mark, "page-closed");
-    await closeWithin(context.close(), mark, "context-closed");
-    // Only the browser close frees Chromium, so only it holds a scan slot
-    // while it overruns: one slot per browser, released when the close
-    // settles. A close that never settles keeps its slot, because that
-    // Chromium may still be running.
-    const browserClosing = browser.close();
-    if ((await closeWithin(browserClosing, mark, "closed")) === "timeout") {
-      holdSlotUntilSettled(browserClosing);
+    // A graceful close still took 20s to 50s on the Lambda Chromium, so the
+    // process is killed instead. The kill is logged and given at most
+    // CLOSE_STEP_TIMEOUT_MS. If it overruns, it holds a scan slot until it
+    // settles, because that Chromium may still be running.
+    const killing = kill();
+    if ((await closeWithin(killing, mark, "closed")) === "timeout") {
+      holdSlotUntilSettled(killing);
     }
   }
 }

@@ -8,7 +8,7 @@ import { launchBrowser } from "@/lib/browser";
  * Generate a PDF from HTML content.
  */
 export async function generatePdfFromHtml(html: string): Promise<Buffer> {
-  const browser = await launchBrowser();
+  const { browser, kill } = await launchBrowser();
   const page = await browser.newPage();
 
   try {
@@ -22,7 +22,6 @@ export async function generatePdfFromHtml(html: string): Promise<Buffer> {
 
     return Buffer.from(pdf);
   } finally {
-    await page.close();
-    await browser.close();
+    await kill();
   }
 }
