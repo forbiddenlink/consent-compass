@@ -746,15 +746,6 @@ export async function scanUrl(url: string): Promise<ScanResult> {
     // =========================================================================
     // SCREENSHOT ARTIFACTS: Create banner-highlighted screenshot and store paths
     // =========================================================================
-    // Legacy artifact: Keep /tmp screenshot for backward compatibility
-    const safeHost = new URL(url).hostname.replace(/[^a-z0-9.-]/gi, "_");
-    const screenshotPath = `/tmp/consent-compass-${safeHost}-${Date.now()}.png`;
-    try {
-      await captureEvidence(page, screenshotPath);
-    } catch {
-      // Legacy artifact only; not worth failing the scan
-    }
-
     // Create banner-highlighted screenshot if banner was detected
     let bannerHighlightScreenshotPath: string | undefined;
     if (bannerDetected && bannerBounds && preConsentBuffer) {
@@ -884,7 +875,6 @@ export async function scanUrl(url: string): Promise<ScanResult> {
         honored: gpcResult.honored,
       },
       artifacts: {
-        screenshotPath, // Legacy /tmp path for backward compatibility
         preConsentScreenshot: preConsentScreenshotPath,
         postConsentScreenshot: postConsentScreenshotPath,
         bannerHighlightScreenshot: bannerHighlightScreenshotPath,
