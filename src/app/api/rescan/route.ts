@@ -13,9 +13,9 @@ export const maxDuration = 300;
 function validateApiKey(req: Request): boolean {
   const apiKey = process.env.RESCAN_API_KEY;
 
-  // If no API key is configured, allow access (for development)
+  // Without a configured key, only local development may run rescans.
   if (!apiKey) {
-    return true;
+    return process.env.NODE_ENV === "development";
   }
 
   const authHeader = req.headers.get("Authorization");
@@ -42,7 +42,7 @@ function validateApiKey(req: Request): boolean {
  *   - domain: specific domain to rescan (optional)
  *
  * Headers:
- *   - Authorization: Bearer <RESCAN_API_KEY> (required if RESCAN_API_KEY env var is set)
+ *   - Authorization: Bearer <RESCAN_API_KEY> (required outside local development)
  *
  * Returns:
  * {
