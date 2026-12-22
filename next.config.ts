@@ -5,22 +5,22 @@ import withBundleAnalyzerInit from "@next/bundle-analyzer";
 const withBundleAnalyzer = withBundleAnalyzerInit({ enabled: process.env.ANALYZE === "true" });
 
 
+const browserFiles = [
+  "./node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
+  "./node_modules/@sparticuz/chromium/bin/**",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Chromium for serverless ships brotli binaries that must stay on disk,
   // not be bundled.
   serverExternalPackages: ["@sparticuz/chromium"],
   // Playwright resolves browsers.json dynamically, so Next's tracer cannot discover it.
-  // Both scanning and report export launch Playwright.
+  // Every route that launches Playwright must be listed here.
   outputFileTracingIncludes: {
-    "/api/report": [
-      "./node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
-      "./node_modules/@sparticuz/chromium/bin/**",
-    ],
-    "/api/scan": [
-      "./node_modules/.pnpm/playwright-core@*/node_modules/playwright-core/**",
-      "./node_modules/@sparticuz/chromium/bin/**",
-    ],
+    "/api/report": browserFiles,
+    "/api/rescan": browserFiles,
+    "/api/scan": browserFiles,
   },
   async headers() {
     return [
