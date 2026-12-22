@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { chromium, type Browser } from "playwright";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { chromium, errors, type Browser, type Page } from "playwright";
 import sharp from "sharp";
-import { captureEvidence, MAX_EVIDENCE_HEIGHT } from "./screenshots";
+import { captureEvidence } from "./screenshots";
 
 let browser: Browser;
 beforeAll(async () => {
@@ -25,13 +25,25 @@ async function shotHeight(bodyHeight: number): Promise<number> {
 }
 
 describe("captureEvidence", () => {
-  // cookiebot.com is about 12,800px tall; a full-page shot of it took about 23s
-  // on Vercel and pushed the scan past its 120s limit.
-  it("bounds the height of a very tall page", async () => {
-    expect(await shotHeight(12_800)).toBe(MAX_EVIDENCE_HEIGHT);
+  // cookiebot.com is about 12,800px tall; full-page captures of it ran past the
+  // evidence timeout on Vercel and left the browser close hanging.
+  it("captures only the viewport of a very tall page", async () => {
+    expect(await shotHeight(12_800)).toBe(800);
   }, 30_000);
 
-  it("keeps the whole page when it is shorter than the bound", async () => {
-    expect(await shotHeight(1_500)).toBe(1_500);
-  }, 30_000);
+  it("skips later captures on a page after one times out", async () => {
+    const screenshot = vi.fn().mockRejectedValue(new errors.TimeoutError("Timeout 8000ms exceeded"));
+    const page = { screenshot } as unknown as Page;
+    await expect(captureEvidence(page)).rejects.toThrow("Timeout 8000ms exceeded");
+    await expect(captureEvidence(page)).rejects.toThrow("Skipped");
+    expect(screenshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps capturing after a failure that is not a timeout", async () => {
+    const screenshot = vi.fn().mockRejectedValue(new Error("Protocol error"));
+    const page = { screenshot } as unknown as Page;
+    await expect(captureEvidence(page)).rejects.toThrow("Protocol error");
+    await expect(captureEvidence(page)).rejects.toThrow("Protocol error");
+    expect(screenshot).toHaveBeenCalledTimes(2);
+  });
 });

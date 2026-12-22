@@ -275,31 +275,34 @@ export async function screenshotsExist(domain: string): Promise<boolean> {
 }
 
 /**
- * Tallest screenshot kept as scan evidence, in CSS pixels. The banner sits in
- * the first viewport; capturing a 12,800px page took about 23s on Vercel and
- * pushed the scan past its time limit. On the Lambda Chromium, repeat 4000px
- * captures hit EVIDENCE_TIMEOUT_MS, and Chromium kept rendering them, so
- * closing the browser hung; 2000px captures took about 2s.
- */
-export const MAX_EVIDENCE_HEIGHT = 2000;
-
-/**
  * Longest wait for one evidence screenshot. On Vercel, captures of some pages
  * ran into Playwright's 30s default and failed anyway, costing a minute per
  * scan; a capture that has not finished by now is not going to.
  */
 export const EVIDENCE_TIMEOUT_MS = 8000;
 
-/** Capture a page screenshot for scan evidence, bounded to MAX_EVIDENCE_HEIGHT. */
+/**
+ * Pages whose evidence capture timed out. Chromium keeps rendering a capture
+ * that Playwright gave up on, and closing the context waits for it, so a
+ * second capture on the same page only lengthens that wait.
+ */
+const stalledPages = new WeakSet<Page>();
+
+/**
+ * Capture the visible viewport as scan evidence. The banner sits in the
+ * viewport, and Playwright's boundingBox() reports it in viewport coordinates.
+ * Full-page captures, even capped at 2000px, ran past EVIDENCE_TIMEOUT_MS on
+ * Vercel and left the browser close hanging; viewport captures took under 3s
+ * on the Lambda Chromium.
+ */
 export async function captureEvidence(page: Page, filePath?: string): Promise<Buffer> {
-  const { width, height } = await page.evaluate(() => ({
-    width: document.documentElement.scrollWidth,
-    height: document.documentElement.scrollHeight,
-  }));
-  return page.screenshot({
-    path: filePath,
-    fullPage: true,
-    timeout: EVIDENCE_TIMEOUT_MS,
-    clip: { x: 0, y: 0, width, height: Math.min(height, MAX_EVIDENCE_HEIGHT) },
-  });
+  if (stalledPages.has(page)) {
+    throw new Error("Skipped: an earlier evidence capture on this page timed out");
+  }
+  try {
+    return await page.screenshot({ path: filePath, timeout: EVIDENCE_TIMEOUT_MS });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") stalledPages.add(page);
+    throw error;
+  }
 }
