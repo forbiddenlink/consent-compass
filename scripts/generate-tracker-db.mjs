@@ -108,7 +108,9 @@ async function main() {
   ];
 
   for (const { domain, category, tracker } of domains) {
-    lines.push(`  ["${domain}", { category: "${category}", tracker: ${JSON.stringify(tracker)} }],`);
+    lines.push(
+      `  [${JSON.stringify(domain)}, { category: ${JSON.stringify(category)}, tracker: ${JSON.stringify(tracker)} }],`
+    );
   }
 
   lines.push("]);");
