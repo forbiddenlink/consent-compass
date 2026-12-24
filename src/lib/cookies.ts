@@ -257,7 +257,7 @@ export function categorizeCookie(name: string, domain?: string): {
     if (lowerDomain.includes("linkedin")) {
       return { category: "marketing", vendor: "LinkedIn" };
     }
-    if (lowerDomain.includes("twitter") || lowerDomain.includes("x.com")) {
+    if (lowerDomain.includes("twitter") || /(^|\.)x\.com$/.test(lowerDomain)) {
       return { category: "marketing", vendor: "Twitter" };
     }
   }

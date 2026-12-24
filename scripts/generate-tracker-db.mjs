@@ -108,9 +108,7 @@ async function main() {
   ];
 
   for (const { domain, category, tracker } of domains) {
-    // Escape quotes in tracker name
-    const safeTracker = tracker.replace(/'/g, "\\'").replace(/"/g, '\\"');
-    lines.push(`  ["${domain}", { category: "${category}", tracker: "${safeTracker}" }],`);
+    lines.push(`  ["${domain}", { category: "${category}", tracker: ${JSON.stringify(tracker)} }],`);
   }
 
   lines.push("]);");

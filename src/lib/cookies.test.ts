@@ -9,6 +9,16 @@ import {
 import type { CategorizedCookie } from './types'
 
 describe('categorizeCookie', () => {
+  describe('X (Twitter) domains', () => {
+    it.each(['x.com', '.x.com', 'ads.x.com', '.twitter.com'])('labels %s as Twitter', (domain) => {
+      expect(categorizeCookie('zz_unknown', domain)).toEqual({ category: 'marketing', vendor: 'Twitter' })
+    })
+
+    it.each(['netflix.com', '.fedex.com', 'x.com.example.org'])('does not label %s as Twitter', (domain) => {
+      expect(categorizeCookie('zz_unknown', domain)).toEqual({ category: 'unknown' })
+    })
+  })
+
   describe('necessary cookies', () => {
     it('categorizes Cloudflare cookies as necessary', () => {
       // __cfduid matches __cf pattern (Cloudflare security)
