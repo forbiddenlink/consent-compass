@@ -5,7 +5,6 @@ export const env = createEnv({
   server: {
     AXIOM_TOKEN: z.string().min(1).optional(),
     GROQ_API_KEY: z.string().min(1),
-    RESEND_API_KEY: z.string().min(1),
     TRIGGER_API_KEY: z.string().min(1),
     TRIGGER_API_URL: z.string().url().optional(),
     TRIGGER_PROJECT_REF: z.string().optional(),
@@ -22,7 +21,6 @@ export const env = createEnv({
     NEXT_PUBLIC_AXIOM_DATASET: process.env.NEXT_PUBLIC_AXIOM_DATASET,
     NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
-    RESEND_API_KEY: process.env.RESEND_API_KEY,
     TRIGGER_API_KEY: process.env.TRIGGER_API_KEY,
     TRIGGER_API_URL: process.env.TRIGGER_API_URL,
     TRIGGER_PROJECT_REF: process.env.TRIGGER_PROJECT_REF,

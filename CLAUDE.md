@@ -9,8 +9,7 @@ report out: screenshots, detected signals, findings, and a compliance score.
 - Playwright (Chromium) drives `/api/scan`: loads the URL, screenshots it, runs
   heuristics to detect a consent banner and accept/reject actions
 - Trigger.dev for background jobs (`src/trigger/compliance-scan.ts`)
-- Sentry, Axiom, Langfuse for observability; Resend for email;
-  PostHog for analytics
+- Sentry, Axiom, Langfuse for observability; PostHog for analytics
 - better-sqlite3 for local tracker/category data (`scripts/generate-tracker-db.mjs`)
 - pnpm (`packageManager: pnpm@10.34.7`)
 - Vitest + Testing Library
@@ -34,7 +33,7 @@ report out: screenshots, detected signals, findings, and a compliance score.
 - `src/components/`, `src/components/ui/`
 - `src/lib/` - `cookies/`, plus the scan/compliance/heuristics
   logic covered by `src/lib/*.test.ts`
-- `lib/` (repo root) - `resend.ts`, `compliance-scan.ts`
+- `lib/` (repo root) - `compliance-scan.ts`
 - `src/trigger/` - Trigger.dev task definitions
 - `src/mocks/` - MSW mocks for tests
 - `src/env.ts` - typed env schema (`@t3-oss/env-nextjs`)
@@ -42,7 +41,7 @@ report out: screenshots, detected signals, findings, and a compliance score.
 
 ## Env vars
 
-Validated in `src/env.ts` (server): `GROQ_API_KEY`, `RESEND_API_KEY`,
+Validated in `src/env.ts` (server): `GROQ_API_KEY`,
 `TRIGGER_API_KEY`, `TRIGGER_SECRET_KEY`, `TRIGGER_API_URL` (optional),
 `TRIGGER_PROJECT_REF` (optional), `AXIOM_TOKEN` (optional). Client:
 `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (optional),
