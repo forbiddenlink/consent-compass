@@ -30,7 +30,7 @@ Prerequisites: Node and pnpm (pinned by `packageManager` in `package.json`). Ope
 
 ### Env vars
 
-There is no `.env.example`. `src/env.ts` holds the validated schema. Required server-side: `GROQ_API_KEY`, `RESEND_API_KEY`, `TRIGGER_API_KEY`, `TRIGGER_SECRET_KEY`. Required client-side: `NEXT_PUBLIC_POSTHOG_KEY`. Optional: `AXIOM_TOKEN`, `NEXT_PUBLIC_AXIOM_DATASET`, `NEXT_PUBLIC_POSTHOG_HOST`, `TRIGGER_API_URL`, `TRIGGER_PROJECT_REF`. `GROQ_API_KEY` is in the schema but no code under `src/` or `lib/` reads it. Set `SKIP_ENV_VALIDATION=1` to bypass the schema for a quick local run.
+There is no `.env.example`. `src/env.ts` holds the validated schema. Required server-side: `GROQ_API_KEY`, `TRIGGER_API_KEY`, `TRIGGER_SECRET_KEY`. Required client-side: `NEXT_PUBLIC_POSTHOG_KEY`. Optional: `AXIOM_TOKEN`, `NEXT_PUBLIC_AXIOM_DATASET`, `NEXT_PUBLIC_POSTHOG_HOST`, `TRIGGER_API_URL`, `TRIGGER_PROJECT_REF`. `GROQ_API_KEY` is in the schema but no code under `src/` or `lib/` reads it. Set `SKIP_ENV_VALIDATION=1` to bypass the schema for a quick local run.
 
 ## Scripts
 
