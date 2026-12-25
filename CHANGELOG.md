@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.4](https://github.com/forbiddenlink/consent-compass/compare/v1.3.3...v1.3.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* stop labelling netflix.com and fedex.com cookies as Twitter ([#210](https://github.com/forbiddenlink/consent-compass/issues/210)) ([14cbe04](https://github.com/forbiddenlink/consent-compass/commit/14cbe0484fe59f709aaf1df6c999c5b024943a4c))
+
 ## [1.3.3](https://github.com/forbiddenlink/consent-compass/compare/v1.3.2...v1.3.3) (2026-12-22)
 
 
