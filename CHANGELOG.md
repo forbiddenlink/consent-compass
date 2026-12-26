@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.5](https://github.com/forbiddenlink/consent-compass/compare/v1.3.4...v1.3.5) (2026-12-26)
+
+
+### Bug Fixes
+
+* tag PostHog events with the app name ([#213](https://github.com/forbiddenlink/consent-compass/issues/213)) ([d9a0f45](https://github.com/forbiddenlink/consent-compass/commit/d9a0f45dd6de2689e4002b87a568b0851795c23f))
+
 ## [1.3.4](https://github.com/forbiddenlink/consent-compass/compare/v1.3.3...v1.3.4) (2026-12-24)
 
 
