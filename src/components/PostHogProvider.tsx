@@ -2,9 +2,21 @@
 
 import { useEffect, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import type { PostHogConfig } from "posthog-js";
 import { usePostHog } from "posthog-js/react";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { initPostHog } from "@/lib/posthog";
+
+const posthogOptions: Partial<PostHogConfig> = {
+  api_host:
+    process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+  person_profiles: "identified_only",
+  capture_pageview: false,
+  // Every app shares one PostHog project, so each event names its app.
+  loaded: (posthog) => {
+    posthog.register({ app: "consent-compass" });
+  },
+};
 
 function PostHogPageView() {
   const pathname = usePathname();
@@ -29,19 +41,13 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const phKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  const phHost =
-    process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 
   if (!phKey) return <>{children}</>;
 
   return (
     <PHProvider
       apiKey={phKey}
-      options={{
-        api_host: phHost,
-        person_profiles: "identified_only",
-        capture_pageview: false,
-      }}
+      options={posthogOptions}
     >
       <Suspense fallback={null}>
         <PostHogPageView />
