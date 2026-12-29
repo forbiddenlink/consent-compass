@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.6](https://github.com/forbiddenlink/consent-compass/compare/v1.3.5...v1.3.6) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep image files out of the sitemap ([#215](https://github.com/forbiddenlink/consent-compass/issues/215)) ([f50603b](https://github.com/forbiddenlink/consent-compass/commit/f50603b14468a3212528bf845d94465e7206b686))
+
 ## [1.3.5](https://github.com/forbiddenlink/consent-compass/compare/v1.3.4...v1.3.5) (2026-12-26)
 
 
