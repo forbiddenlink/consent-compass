@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.7](https://github.com/forbiddenlink/consent-compass/compare/v1.3.6...v1.3.7) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** raise stale minimatch, glob and js-yaml security floors ([#217](https://github.com/forbiddenlink/consent-compass/issues/217)) ([8bbb609](https://github.com/forbiddenlink/consent-compass/commit/8bbb60997c12f07fe0d09af02e6078c8fa02e589))
+
 ## [1.3.6](https://github.com/forbiddenlink/consent-compass/compare/v1.3.5...v1.3.6) (2026-12-28)
 
 
